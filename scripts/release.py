@@ -14,6 +14,8 @@ import sys
 import urllib.error
 from pathlib import Path
 
+import yaml
+
 import config as config_file
 import github
 import versions
@@ -110,6 +112,28 @@ def add_changelog(text, version, lines):
     return text[:heading.end()].rstrip() + end + end + entry + end + text[heading.end():].lstrip()
 
 
+def started_workflows(repo):
+    """The plugin's own workflows that a release made from your computer starts.
+
+    A release made inside GitHub Actions starts none, because GITHUB_TOKEN can't.
+    """
+    found = []
+    for path in sorted(Path(repo, ".github", "workflows").glob("*.y*ml")):
+        text = path.read_text(encoding="utf-8")
+        try:
+            data = yaml.safe_load(text)
+            events = data.get("on", data.get(True))  # YAML reads a bare `on` as True
+        except (yaml.YAMLError, AttributeError):
+            events = ["release"]  # can't tell, so mention it
+        events = events if isinstance(events, dict) else dict.fromkeys([events] if isinstance(events, str) else events or [])
+        push = events.get("push") or {}
+        on_tag = "push" in events and ("tags" in push or "tags-ignore" in push or not {"branches", "branches-ignore"} & set(push))
+        if on_tag or {"release", "create"} & set(events):
+            publishes = re.search(r"wordpress-plugin-deploy|svn", text, re.I)
+            found.append(path.name + (" (looks like it publishes to wordpress.org)" if publishes else ""))
+    return found
+
+
 # --- Publishing -------------------------------------------------------------
 
 def publish(repo, edits, version, notes):
@@ -161,6 +185,9 @@ def main():
             for path, text in edits.items():
                 print("\n".join(difflib.unified_diff(read(Path(args.repo, path)).splitlines(), text.splitlines(),
                                                      path, path, lineterm="")))
+            if not os.environ.get("GITHUB_ACTIONS"):
+                started = ", ".join(started_workflows(args.repo)) or "none"
+                print(f"\nWorkflows that a release from this computer also starts: {started}")
             return
         publish(args.repo, edits, new, "\n".join(f"* {line}" for line in lines))
     except ReleaseError as reason:

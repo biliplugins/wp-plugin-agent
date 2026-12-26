@@ -9,6 +9,8 @@ Set up wp-plugin-agent in this WordPress plugin repo.
 
 Run each `run.sh` command from the repo's root, exactly as written and on its own, not chained with other commands.
 
+If the user only wants to run this from Claude Code, skip step 3, step 6 and the secrets and Actions settings in step 7.
+
 1. **Look.** Check that this is a git repo with a GitHub remote. Find the main plugin file (a `.php` file in the root with a `Plugin Name:` header), the wordpress.org slug (usually the folder or text domain; ask if unsure), and a constant that holds the version, if there is one. Get the user's GitHub name from `gh api user --jq .login`.
 2. **Write the config.** Create `.github/wp-agent.yml` from the template below with those values. Leave out optional settings that don't apply. If either file in steps 2 and 3 already exists, show the differences and ask before changing it.
 3. **Write the workflow.** Create `.github/workflows/wp-agent.yml` as an exact copy of the workflow template below.

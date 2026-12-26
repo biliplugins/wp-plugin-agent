@@ -155,6 +155,24 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
         self.assertEqual(self.remote_refs(), [])
 
+    def test_lists_workflows_a_local_release_starts(self):
+        folder = self.folder / "w"
+        flows = folder / ".github" / "workflows"
+        flows.mkdir(parents=True)
+        for name, text in {
+            "a-deploy.yml": "on:\n  release: {types: [published]}\njobs: {x: {uses: 10up/action-wordpress-plugin-deploy@stable}}",
+            "b-tag.yaml": "on: {push: {tags: ['v*']}}",
+            "c-list.yml": "on: [push, pull_request]",
+            "d-text.yml": "on: create",
+            "e-broken.yml": "on: [",
+            "f-branch.yml": "on: {push: {branches: [main]}}",
+            "g-manual.yml": "on: workflow_dispatch",
+        }.items():
+            (flows / name).write_text(text)
+        self.assertEqual(release.started_workflows(folder), [
+            "a-deploy.yml (looks like it publishes to wordpress.org)", "b-tag.yaml", "c-list.yml", "d-text.yml", "e-broken.yml"])
+        self.assertEqual(release.started_workflows(self.folder / "none"), [])
+
     def test_first_release_without_a_tag(self):
         git(self.repo, "tag", "-d", "v1.2.3")
         self.assert_refused("no tag for the current version")

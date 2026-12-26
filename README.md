@@ -31,7 +31,7 @@ You can use it in two ways, together or separately:
 | Set up | [5-minute setup](#5-minute-setup) | [Install as Claude Code plugin](#install-as-claude-code-plugin) |
 | Triage model | Gemini by default, or another provider | Your Claude Code session |
 | Asks before | Fixing and merging | Creating issues, opening a pull request, releasing |
-| wordpress.org deploy | Yes | Only by starting the GitHub workflow |
+| wordpress.org deploy | Yes | Through a GitHub workflow: this one, or your own |
 
 Both use the same scripts, config file and labels.
 
@@ -114,6 +114,10 @@ Then, in your WordPress plugin's repo:
 | `/wp-plugin-agent:release` | Shows the next version and changelog |
 
 Each one asks before it changes anything on GitHub, except that `setup` creates the labels. The plugin never runs SVN or asks for its password.
+
+To use only these commands, you don't need the workflow file or any secrets: just the config, which `setup` can create on its own.
+
+If your repo has its own deploy workflow that starts on a new release or tag, a release from Claude Code starts it too. The preview lists such workflows, so you know before you approve.
 
 You need Python 3, Claude Code 2.1.295 or later, and the [GitHub CLI](https://cli.github.com/), signed in. If PyYAML is missing, the first run installs it in a private folder under `~/.cache`. The plugin uses a bash script and symlinks, and hasn't been tested on Windows.
 
