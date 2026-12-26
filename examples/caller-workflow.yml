@@ -1,0 +1,26 @@
+name: wp-agent
+on:
+  schedule: [{ cron: "0 */3 * * *" }]
+  issues: { types: [labeled] }
+  issue_comment: { types: [created] }
+  pull_request: { types: [closed] }
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release a new version now (otherwise, check the forum)
+        type: boolean
+        default: false
+jobs:
+  agent:
+    # The most any job may use. Each job inside takes only what it needs.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: biliplugins/wp-plugin-agent/.github/workflows/agent.yml@v1
+    secrets:
+      TRIAGE_API_KEY: ${{ secrets.TRIAGE_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

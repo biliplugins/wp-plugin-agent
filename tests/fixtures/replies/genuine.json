@@ -1,0 +1,1 @@
+{"verdict": "genuine", "confidence": 0.93, "summary": "Exporting a form without entries causes a fatal error.", "reason": "sample_forms_export_entries() calls count() on the empty string that get_post_meta() returns when there are no entries.", "suspected_files": ["includes/export.php", "made/up.php"], "security_sensitive": false}

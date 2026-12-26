@@ -1,0 +1,20 @@
+plugin:
+  slug: my-plugin                       # the name in your wordpress.org URL
+  main_file: my-plugin.php
+  version_constant: MY_PLUGIN_VERSION   # optional
+source: wporg
+notify:
+  assignee: github-username             # gets GitHub's email for each genuine bug
+triage:
+  provider: openai-compatible           # or: anthropic
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai   # Gemini. Also works with OpenRouter and others
+  model: gemini-3.8-flash
+  min_confidence: 0.7                   # below this, a "genuine" verdict becomes "needs info"
+  max_topics_per_run: 5
+  max_topic_age_days: 7
+fix:
+  max_turns: 30
+  checks: ["composer phpcs", "composer test"]   # optional, skipped if missing
+release:
+  bump: patch                           # or: minor, major
+  wporg_deploy: true

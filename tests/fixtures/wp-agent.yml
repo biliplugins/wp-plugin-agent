@@ -1,0 +1,5 @@
+plugin:
+  slug: sample-forms
+  main_file: sample-forms.php
+notify:
+  assignee: octocat

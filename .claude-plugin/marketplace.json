@@ -1,0 +1,12 @@
+{
+  "name": "biliplugins",
+  "description": "Tools for WordPress plugin developers",
+  "owner": { "name": "biliplugins" },
+  "plugins": [
+    {
+      "name": "wp-plugin-agent",
+      "source": "./plugin",
+      "description": "Triage support reports, fix bugs and release WordPress plugins"
+    }
+  ]
+}

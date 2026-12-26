@@ -1,0 +1,357 @@
+name: wp-plugin-agent
+
+# Reusable workflow. Each plugin repo calls it from its own workflow file.
+# Labels set with GITHUB_TOKEN don't start workflows, so automatic steps are
+# chained with `needs`. Only labels added by a person start a job.
+on:
+  workflow_call:
+    secrets:
+      TRIAGE_API_KEY:
+        description: Key for the triage model (Gemini by default)
+        required: false
+      CLAUDE_CODE_OAUTH_TOKEN:
+        description: Claude subscription token for the fix agent, from `claude setup-token`
+        required: false
+      ANTHROPIC_API_KEY:
+        description: Anthropic API key for the fix agent, instead of the token above
+        required: false
+      SVN_USERNAME:
+        description: wordpress.org username, for the deploy job only
+        required: false
+      SVN_PASSWORD:
+        description: wordpress.org SVN password, for the deploy job only
+        required: false
+
+permissions: {}
+
+jobs:
+  # Read the forum and drop topics that already have an issue.
+  detect:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.release != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      count: ${{ steps.detect.outputs.count }}
+    steps:
+      - &plugin
+        name: Check out the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+      - &agent
+        name: Check out this agent's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: agent
+          persist-credentials: false
+      - &python
+        name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - &packages
+        name: Install PyYAML
+        run: pip install --quiet -r agent/requirements.txt
+      - id: detect
+        name: Find new topics
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python agent/scripts/detect.py --config plugin/.github/wp-agent.yml --out topics.json
+      - name: Save topics
+        if: steps.detect.outputs.count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: topics
+          path: topics.json
+          retention-days: 1
+
+  # Reads untrusted text. Has no write access and no secret but the model key.
+  triage:
+    needs: detect
+    if: needs.detect.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - *plugin
+      - *agent
+      - *python
+      - *packages
+      - name: Get topics
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: topics
+      - name: Triage
+        env:
+          TRIAGE_API_KEY: ${{ secrets.TRIAGE_API_KEY }}
+        run: >
+          python agent/scripts/triage.py --config plugin/.github/wp-agent.yml
+          --code plugin --topics topics.json --out results.json
+      - name: Save results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results
+          path: results.json
+          retention-days: 1
+
+  # Can write issues, but never sees the model key or talks to the model.
+  issue:
+    needs: triage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: wp-agent-issue # two runs must not file the same topic
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - *plugin
+      - *agent
+      - *python
+      - *packages
+      - name: Get results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: results
+      - name: Create issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python agent/scripts/issue.py --config plugin/.github/wp-agent.yml --results results.json
+
+  # GATE 1: a person with write access added agent:fix or commented /fix.
+  authorize:
+    if: >-
+      github.event.issue.state == 'open' && (
+        (github.event_name == 'issues' && github.event.action == 'labeled'
+          && github.event.label.name == 'agent:fix') ||
+        (github.event_name == 'issue_comment' && github.event.action == 'created'
+          && !github.event.issue.pull_request && startsWith(github.event.comment.body, '/fix'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      issue: ${{ steps.authorize.outputs.issue }}
+      max_turns: ${{ steps.authorize.outputs.max_turns }}
+      prompt: ${{ steps.authorize.outputs.prompt }}
+    steps:
+      - *plugin
+      - *agent
+      - *python
+      - *packages
+      - id: authorize
+        name: Check permission and write the prompt
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python agent/scripts/authorize.py --config plugin/.github/wp-agent.yml
+
+  # The agent edits files in a throwaway checkout. Only its patch leaves this job.
+  # It has no shell, and can't read outside the plugin or in .git (which holds a token).
+  # Project settings are not loaded, because hooks there could run commands.
+  fix:
+    needs: authorize
+    if: needs.authorize.outputs.issue != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: claude
+        name: Write the fix
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ needs.authorize.outputs.prompt }}
+          claude_args: |
+            --max-turns ${{ needs.authorize.outputs.max_turns }}
+            --permission-mode dontAsk
+            --setting-sources user
+            --tools "Read,Edit,Write,Grep,Glob"
+            --allowedTools "Edit(./**)"
+            --disallowedTools "Read(//proc/**)" "Read(./.git/**)" "Edit(./.git/**)" "Edit(./.github/**)"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["fixed","title","root_cause","fix","how_to_test","risk","problem"],"properties":{"fixed":{"type":"boolean"},"title":{"type":"string"},"root_cause":{"type":"string"},"fix":{"type":"string"},"how_to_test":{"type":"string"},"risk":{"type":"string"},"problem":{"type":"string"}}}'
+      - name: Collect the patch
+        env:
+          ANSWER: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          mkdir "$RUNNER_TEMP/fix"
+          printf '%s' "$ANSWER" > "$RUNNER_TEMP/fix/answer.json"
+          git add --all
+          git diff --cached --binary > "$RUNNER_TEMP/fix/fix.patch"
+          # Artifacts can be public, so stop if a Claude credential got in.
+          if grep -rq 'sk-ant-' "$RUNNER_TEMP/fix"; then
+            echo "::error::The fix contains what looks like a Claude credential"
+            exit 1
+          fi
+      - name: Save the patch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fix
+          path: ${{ runner.temp }}/fix
+          retention-days: 1
+
+  # Runs the changed code, so it has no secrets and no write access.
+  check:
+    needs: fix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - *plugin
+      - *agent
+      - *python
+      - *packages
+      - name: Get the patch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix
+          path: fix
+      - name: Run checks
+        run: >
+          python agent/scripts/check.py --config plugin/.github/wp-agent.yml
+          --repo plugin --patch fix/fix.patch --out checks.json
+      - name: Save results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks
+          path: checks.json
+          retention-days: 1
+
+  # Has write access, so it runs no plugin code and re-checks everything it is given.
+  # Also runs when an earlier job failed, to say so on the issue.
+  open-pr:
+    needs: [authorize, fix, check]
+    if: ${{ !cancelled() && needs.authorize.outputs.issue != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin # keeps the token, to push the branch
+      - *agent
+      - *python
+      - *packages
+      - name: Get the patch
+        if: needs.fix.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix
+          path: fix
+      - name: Get check results
+        if: needs.check.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checks
+          path: checks
+      - name: Open the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          ISSUE: ${{ needs.authorize.outputs.issue }}
+        run: >
+          python agent/scripts/fix_pr.py --config plugin/.github/wp-agent.yml --repo plugin
+          --issue "$ISSUE" --answer fix/answer.json --patch fix/fix.patch --checks checks/checks.json
+
+  # GATE 2: a person merged a PR labeled `release`, or started a release by hand.
+  # PRs from forks get a read-only token, so they need the manual start.
+  release:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.merged
+        && contains(github.event.pull_request.labels.*.name, 'release')
+        && github.event.pull_request.base.ref == github.event.repository.default_branch
+        && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.release == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: wp-agent-release
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      slug: ${{ steps.release.outputs.slug }}
+      deploy: ${{ steps.release.outputs.deploy }}
+      issues: ${{ steps.release.outputs.issues }}
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin # keeps the token, to push the release
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - *agent
+      - *python
+      - *packages
+      - id: release
+        name: Bump, tag and publish on GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: >
+          python agent/scripts/release.py --config plugin/.github/wp-agent.yml
+          --repo plugin --event "$GITHUB_EVENT_PATH"
+
+  # The only job that sees the SVN password. If it fails, use "Re-run failed jobs":
+  # the version is already tagged, and the action skips a version that is published.
+  deploy:
+    needs: release
+    if: needs.release.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ needs.release.outputs.version }}
+          persist-credentials: false # this folder's files are what gets published
+      - name: Deploy to wordpress.org
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: ${{ needs.release.outputs.slug }}
+          VERSION: ${{ needs.release.outputs.version }}
+
+  # Runs after a successful deploy, or when wporg_deploy is off.
+  announce:
+    needs: [release, deploy]
+    if: >-
+      ${{ !cancelled() && needs.release.result == 'success'
+      && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - *agent
+      - *python
+      - name: Comment on the linked issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          ISSUES: ${{ needs.release.outputs.issues }}
+        run: python agent/scripts/announce.py --version "$VERSION" --issues "$ISSUES"
