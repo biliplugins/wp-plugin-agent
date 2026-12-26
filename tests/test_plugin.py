@@ -90,6 +90,8 @@ class FilesTest(unittest.TestCase):
         text = (ROOT / "prompts" / "triage.md").read_text()
         for field in triage.SCHEMA["required"]:
             self.assertIn(f"- `{field}`:", text)
+        for verdict in triage.VERDICTS:
+            self.assertIn(f"- `{verdict}`:", text)
 
 
 if __name__ == "__main__":

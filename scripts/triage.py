@@ -23,7 +23,7 @@ import config as config_file
 from github import warn
 
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "triage.md"
-VERDICTS = ("genuine", "not_a_bug", "needs_info")
+VERDICTS = ("genuine", "feature_request", "not_a_bug", "needs_info")
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -184,7 +184,7 @@ def parse_reply(reply, files, min_confidence):
         reason = f"Looks like a bug, but confidence is below {min_confidence}. {reason}"
     if data["security_sensitive"]:
         # Issues can be public, so keep the analysis out of them (and out of artifacts).
-        verdict = "needs_info" if verdict == "not_a_bug" else verdict
+        verdict = verdict if verdict == "genuine" else "needs_info"
         return result(verdict, data["confidence"], "", "", security=True)
     known = [path for path in data["suspected_files"] if path in files][:5]
     return result(verdict, data["confidence"], data["summary"][:500], reason, known)

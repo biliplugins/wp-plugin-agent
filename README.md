@@ -10,9 +10,10 @@ wordpress.org forum
    ▼
 Triage (AI, read-only)
    ▼
-GitHub issue ── not a bug:   closed right away
-   │         ── needs info:  left open
-   │         ── genuine:     assigned to you, so GitHub notifies you
+GitHub issue ── not a bug:        closed right away
+   │         ── feature request:  left open
+   │         ── needs info:       left open
+   │         ── genuine:          assigned to you, so GitHub notifies you
    ▼
 GATE 1: you add the `agent:fix` label, or comment `/fix`
    ▼
@@ -245,6 +246,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 The tests need git and PHP, but no keys and no network. You can also run most scripts with `--dry-run`. The top of each file shows how.
+
+People who installed the Claude Code plugin only get your changes when `version` in [plugin.json](plugin/.claude-plugin/plugin.json) changes.
 
 ## License
 

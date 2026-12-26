@@ -44,6 +44,9 @@ def build_issue(topic, triage):
                 "Read the topic, and keep details private until a fix is released.")
         return {"title": title, "body": body, "labels": [label]}
 
+    note = "_This is an automated assessment and may be wrong."
+    if triage["verdict"] != "feature_request":  # the fix agent only fixes bugs
+        note += " Maintainers: add the `agent:fix` label to request a fix."
     files = ", ".join(f"`{path.replace('`', '')}`" for path in triage["suspected_files"]) or "none named"
     body = "\n\n".join([
         f"Forum topic: {topic['url']}",
@@ -53,8 +56,7 @@ def build_issue(topic, triage):
         f"**Suspected files:** {files}",
         "**Original report** (untrusted, written by a forum user):",
         fenced(topic["body"][:MAX_REPORT]),
-        "_This is an automated assessment and may be wrong. "
-        "Maintainers: add the `agent:fix` label to request a fix._",
+        note + "_",
     ])
     title = " ".join(topic["title"].split()).replace("@", "@" + ZERO_WIDTH)
     return {"title": title[:200], "body": body, "labels": [label]}

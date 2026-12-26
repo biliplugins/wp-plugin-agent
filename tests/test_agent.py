@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import config as config_file
 import detect
 import issue
+import labels
 import triage
 from sources import wporg
 
@@ -190,6 +191,16 @@ class IssueTest(unittest.TestCase):
         self.assertEqual(built["labels"], ["triage:genuine"])
         self.assertIn(TOPIC["url"], built["body"])
 
+    def test_feature_request(self):
+        built = self.build(verdict="feature_request")
+        self.assertEqual(built["labels"], ["triage:feature-request"])
+        self.assertNotIn("agent:fix", built["body"])
+        self.assertIn("agent:fix", self.build()["body"])
+
+    def test_every_verdict_has_a_label(self):
+        for verdict in triage.VERDICTS:
+            self.assertIn(self.build(verdict=verdict)["labels"][0], labels.LABELS)
+
     def test_linked_topics_do_not_count_as_filed(self):
         # The report links to TOPICS[1], which must still be triaged later.
         self.assertIn(TOPICS[1].url, TOPIC["body"])
@@ -221,6 +232,7 @@ class IssueTest(unittest.TestCase):
     def test_only_genuine_is_assigned_and_only_not_a_bug_is_closed(self):
         self.assertEqual(self.publish("genuine"), [("POST", "/issues/7/assignees", {"assignees": ["octocat"]})])
         self.assertEqual(self.publish("needs_info"), [])
+        self.assertEqual(self.publish("feature_request"), [])
         self.assertEqual(self.publish("not_a_bug"),
                          [("PATCH", "/issues/7", {"state": "closed", "state_reason": "not_planned"})])
 
