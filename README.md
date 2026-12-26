@@ -127,7 +127,7 @@ During `fix`, a hook blocks edits to workflows, dependencies and version numbers
 
 ### Work on new issues automatically
 
-Open a separate Claude Code session in your plugin's folder, press **Shift+Tab** until it shows [auto mode](https://code.claude.com/docs/en/permission-modes), and run `/wp-plugin-agent:watch`. In other modes it stops at a permission prompt for each step. It checks for new issues every minute, without using Claude while it waits. For each one it writes the change in a scratch copy, creates a branch and opens a pull request that closes the issue when you merge it. It never merges or releases, and your own files aren't touched.
+Open a separate Claude Code session in your plugin's folder, press **Shift+Tab** until it shows [auto mode](https://code.claude.com/docs/en/permission-modes), and run `/wp-plugin-agent:watch`. In other modes it stops at a permission prompt for each step. It checks for new issues when it starts and then every hour, without using Claude while it waits. For each one it writes the change in a scratch copy, creates a branch and opens a pull request that closes the issue when you merge it. It never merges or releases, and your own files aren't touched.
 
 - **Which issues:** those opened by someone with write access, including the ones you file with `triage`. Anyone can open an issue in a public repo, so an issue from a stranger waits for you to run `fix` on it.
 - **Never picked up:** possible security reports, `needs info`, and issues labeled `agent:pr` or `agent:failed`. Remove that label to try an issue again.

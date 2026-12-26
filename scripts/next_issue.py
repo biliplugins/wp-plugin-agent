@@ -15,7 +15,7 @@ import github
 from issue import SECURITY_TITLE
 
 SKIP = {"agent:pr", "agent:failed", "triage:needs-info", "triage:not-a-bug"}
-WAIT = 60  # seconds between checks
+WAIT = 60 * 60  # seconds between checks
 
 
 def waiting(after, trusted):

@@ -24,7 +24,7 @@ Run each `run.sh` command from the repo's root, exactly as written and on its ow
 
 **Repeat**
 
-3. Run `"${CLAUDE_PLUGIN_ROOT}/run.sh" next_issue --after AFTER --out .wp-agent/task.md` in the background, with no time limit. It checks GitHub every minute and ends when there is an issue to work on. Then end your turn: you are called again when it ends. Don't poll it.
+3. Run `"${CLAUDE_PLUGIN_ROOT}/run.sh" next_issue --after AFTER --out .wp-agent/task.md` in the background, with no time limit. It checks GitHub right away and then every hour, and ends when there is an issue to work on. Then end your turn: you are called again when it ends. Don't poll it.
 4. When it prints `Next issue: N`, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" clone work`.
 5. Start the `wp-plugin-agent:fixer` agent in the foreground (`run_in_background: false`) with only this message: "Resolve the issue in .wp-agent/task.md".
 6. Run these in order:
