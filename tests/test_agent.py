@@ -137,6 +137,31 @@ class TriageTest(unittest.TestCase):
                     self.assertEqual(triage.ask_model(settings, "k", "p"), expected)
                     self.assertEqual(call.call_args.args[0].get_header("Authorization"), "Bearer k")
 
+    def send(self, *outcomes, started=None):
+        """Return (result or raised error, seconds waited before each retry)."""
+        outcomes = [contextlib.nullcontext(io.BytesIO(o)) if isinstance(o, bytes) else o for o in outcomes]
+        started = triage.time.monotonic() if started is None else started
+        with mock.patch("urllib.request.urlopen", side_effect=outcomes), mock.patch("time.sleep") as sleep, \
+                mock.patch("triage.STARTED", started), contextlib.redirect_stdout(io.StringIO()):
+            try:
+                result = triage.send(None)
+            except OSError as error:
+                result = error
+        return result, [call.args[0] for call in sleep.call_args_list]
+
+    def test_retries_temporary_failures_only(self):
+        def http(code):
+            return urllib.error.HTTPError("u", code, "x", {}, None)
+        self.assertEqual(self.send(http(503), TimeoutError(), http(429), b"ok"), (b"ok", [10, 30, 60]))
+        for code in (400, 401, 403, 404):
+            error, waits = self.send(http(code), b"never reached")
+            self.assertEqual((error.code, waits), (code, []))
+        error, waits = self.send(*[http(503)] * 4)  # gives up after four tries
+        self.assertEqual((error.code, waits), (503, [10, 30, 60]))
+        long_ago = triage.time.monotonic() - triage.RETRY_BUDGET - 1
+        error, waits = self.send(http(503), b"never reached", started=long_ago)
+        self.assertEqual((error.code, waits), (503, []))
+
     def run_main(self, side_effect):
         with tempfile.TemporaryDirectory() as folder:
             topics, out = Path(folder, "t.json"), Path(folder, "r.json")

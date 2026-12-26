@@ -14,6 +14,7 @@ import os
 import re
 import secrets
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -116,6 +117,11 @@ def build_prompt(topic, code):
 
 # --- Calling the model ----------------------------------------------------
 
+RETRY_WAITS = (10, 30, 60)  # seconds before each new try
+RETRY_BUDGET = 8 * 60       # stop retrying after this long, so the job's time limit isn't reached
+STARTED = time.monotonic()
+
+
 def ask_model(settings, key, prompt):
     system = PROMPT.read_text(encoding="utf-8")
     headers = {"Content-Type": "application/json", "User-Agent": "wp-plugin-agent"}
@@ -138,14 +144,28 @@ def ask_model(settings, key, prompt):
                                 "json_schema": {"name": "triage", "strict": True, "schema": SCHEMA}},
         }
     request = urllib.request.Request(url, data=json.dumps(data).encode(), headers=headers)
-    with urllib.request.urlopen(request, timeout=180) as response:
-        reply = json.loads(response.read())
+    reply = json.loads(send(request))
     try:
         if settings["provider"] == "anthropic":
             return next(block["text"] for block in reply["content"] if block["type"] == "text")
         return reply["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError, StopIteration):
         return ""  # no usable answer: parse_reply turns this into needs_info
+
+
+def send(request):
+    """Send the request. Try again if the provider is busy, slow or unreachable."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                return response.read()
+        except OSError as error:  # includes timeouts and HTTP errors
+            code = getattr(error, "code", None)
+            temporary = code is None or code == 429 or code >= 500
+            if not temporary or wait is None or time.monotonic() - STARTED > RETRY_BUDGET:
+                raise
+            print(f"{error}. Trying again in {wait} seconds.", flush=True)
+            time.sleep(wait)
 
 
 # --- Checking the answer --------------------------------------------------

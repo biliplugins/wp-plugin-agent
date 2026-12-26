@@ -228,7 +228,7 @@ To use your changes, fork this repo and point `uses:` in your plugin's workflow 
 - GitHub turns off scheduled workflows in public repos after 60 days without activity. You can turn them back on in the Actions tab.
 - A topic is skipped if any issue, open or closed, contains its link. To triage it again, delete that issue.
 - Topics older than `max_topic_age_days` are ignored, so old topics don't flood you on the first run.
-- If the triage model is unavailable, no issue is filed and the next run tries again.
+- If the triage model is busy or slow, the run tries up to four times. If it still fails, no issue is filed and the next run tries again.
 
 ## Development
 
