@@ -194,8 +194,6 @@ class IssueTest(unittest.TestCase):
     def test_feature_request(self):
         built = self.build(verdict="feature_request")
         self.assertEqual(built["labels"], ["triage:feature-request"])
-        self.assertNotIn("agent:fix", built["body"])
-        self.assertIn("agent:fix", self.build()["body"])
 
     def test_every_verdict_has_a_label(self):
         for verdict in triage.VERDICTS:

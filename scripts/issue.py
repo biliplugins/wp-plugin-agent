@@ -13,6 +13,7 @@ import github
 import labels
 
 MAX_REPORT = 4000
+SECURITY_TITLE = "Possible security report from the support forum"
 ZERO_WIDTH = "\u200b"
 
 
@@ -38,15 +39,11 @@ def fenced(text):
 def build_issue(topic, triage):
     label = "triage:" + triage["verdict"].replace("_", "-")
     if triage["security_sensitive"]:
-        title = "Possible security report from the support forum"
         body = (f"Forum topic: {topic['url']}\n\n"
                 "Triage flagged this as possibly security related, so no analysis is shown here. "
                 "Read the topic, and keep details private until a fix is released.")
-        return {"title": title, "body": body, "labels": [label]}
+        return {"title": SECURITY_TITLE, "body": body, "labels": [label]}
 
-    note = "_This is an automated assessment and may be wrong."
-    if triage["verdict"] != "feature_request":  # the fix agent only fixes bugs
-        note += " Maintainers: add the `agent:fix` label to request a fix."
     files = ", ".join(f"`{path.replace('`', '')}`" for path in triage["suspected_files"]) or "none named"
     body = "\n\n".join([
         f"Forum topic: {topic['url']}",
@@ -56,7 +53,8 @@ def build_issue(topic, triage):
         f"**Suspected files:** {files}",
         "**Original report** (untrusted, written by a forum user):",
         fenced(topic["body"][:MAX_REPORT]),
-        note + "_",
+        "_This is an automated assessment and may be wrong. "
+        "Maintainers: add the `agent:fix` label to let the agent work on it._",
     ])
     title = " ".join(topic["title"].split()).replace("@", "@" + ZERO_WIDTH)
     return {"title": title[:200], "body": body, "labels": [label]}

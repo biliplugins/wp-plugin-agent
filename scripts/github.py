@@ -19,15 +19,19 @@ def api(method, path, data=None):
         return json.loads(response.read() or "null")
 
 
-def issue_bodies():
-    """Bodies of all issues, open and closed. Pull requests are left out."""
-    bodies, page = [], 1
+def issues(state):
+    """All issues that are "open" or, with "all", also the closed ones. Pull requests are left out."""
+    found, page = [], 1
     while True:
-        batch = api("GET", f"/issues?state=all&per_page=100&page={page}")
-        bodies += [issue["body"] or "" for issue in batch if "pull_request" not in issue]
+        batch = api("GET", f"/issues?state={state}&per_page=100&page={page}")
+        found += [issue for issue in batch if "pull_request" not in issue]
         if len(batch) < 100:
-            return bodies
+            return found
         page += 1
+
+
+def issue_bodies():
+    return [issue["body"] or "" for issue in issues("all")]
 
 
 def ensure_label(name, color, description):

@@ -69,8 +69,8 @@ To triage with Claude, set `provider: anthropic` and a `model`, and put an Anthr
 
 ## Daily use
 
-- **Ask for a fix:** add `agent:fix` to an open issue, or comment `/fix`. Text after `/fix` is passed on as your note, for example `/fix only change the export code`. This works on any issue, not only ones from the forum.
-- **Review the pull request:** the agent can't run your plugin, so test it. The pull request shows the results of your checks, including failed ones. To run your other workflows on it, click **Approve workflows to run**.
+- **Ask for a change:** add `agent:fix` to an open issue, or comment `/fix`. It works for bugs and small features. Text after `/fix` is passed on as your note, for example `/fix only change the export code`. This works on any issue, not only ones from the forum.
+- **Review the pull request:** its branch is named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`, and merging it closes the issue. The agent can't run your plugin, so test it. The pull request shows the results of your checks, including failed ones. To run your other workflows on it, click **Approve workflows to run**.
 - **Release:** add the `release` label before you merge. Without it, the merge waits for your next release.
 - **Release by hand:** open **Actions → wp-agent → Run workflow** and tick the release box. Pull requests from forks always need this.
 - **If a fix fails:** the issue gets the `agent:failed` label and a comment with the reason. Comment `/fix` to try again.
@@ -111,10 +111,11 @@ Then, in your WordPress plugin's repo:
 |---|---|
 | `/wp-plugin-agent:setup` | Creates the config, workflow and labels, and lists the secrets to add |
 | `/wp-plugin-agent:triage` | Checks new forum topics against your code and previews the issues |
-| `/wp-plugin-agent:fix 12` | Writes a fix for issue 12, and shows the diff and check results |
+| `/wp-plugin-agent:fix 12` | Resolves issue 12, and shows the diff and check results |
+| `/wp-plugin-agent:watch` | Turns each new issue into a pull request [by itself](#work-on-new-issues-automatically) |
 | `/wp-plugin-agent:release` | Shows the next version and changelog |
 
-Each one asks before it changes anything on GitHub, except that `setup` creates the labels. The plugin never runs SVN or asks for its password.
+Each one asks before it changes anything on GitHub, except that `setup` creates the labels and `watch` opens pull requests. The plugin never runs SVN or asks for its password.
 
 To use only these commands, you don't need the workflow file or any secrets: just the config, which `setup` can create on its own.
 
@@ -123,6 +124,16 @@ If your repo has its own deploy workflow that starts on a new release or tag, a 
 You need Python 3, Claude Code 2.1.295 or later, and the [GitHub CLI](https://cli.github.com/), signed in. If PyYAML is missing, the first run installs it in a private folder under `~/.cache`. The plugin uses a bash script and symlinks, and hasn't been tested on Windows.
 
 During `fix`, a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
+
+### Work on new issues automatically
+
+Open a separate Claude Code session in your plugin's folder, press **Shift+Tab** until it shows [auto mode](https://code.claude.com/docs/en/permission-modes), and run `/wp-plugin-agent:watch`. In other modes it stops at a permission prompt for each step. It checks for new issues every minute, without using Claude while it waits. For each one it writes the change in a scratch copy, creates a branch and opens a pull request that closes the issue when you merge it. It never merges or releases, and your own files aren't touched.
+
+- **Which issues:** those opened by someone with write access, including the ones you file with `triage`. Anyone can open an issue in a public repo, so an issue from a stranger waits for you to run `fix` on it.
+- **Never picked up:** possible security reports, `needs info`, and issues labeled `agent:pr` or `agent:failed`. Remove that label to try an issue again.
+- **When it can't do it:** it comments on the issue with the reason, for example that a feature needs a decision from you.
+- **Checks:** it only checks PHP syntax. Your other checks would run code that nobody has reviewed on your computer.
+- **How long:** until you close the session or ask it to stop. Your computer must be awake.
 
 To try a local copy without installing it:
 
@@ -166,6 +177,7 @@ What this doesn't solve:
 
 - **A hostile report can still mislead the model** into a wrong verdict or a bad fix. Read the issue before you approve it, and review every line of the pull request.
 - **Security reports need care.** When triage flags one, the issue has a neutral title and no analysis. Unless the verdict is genuine, it isn't assigned to you, so look for "Possible security report" in open issues. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
+- **`watch` skips the first gate.** Your review of the pull request is then the only check on the code. The agent that reads the issue has no shell, and a hook limits it to the scratch copy.
 - **Local mode relies more on you.** Claude Code has a shell there, and the hook only sees its edit tools. The rules are checked again before the pull request is opened.
 
 ## Add a step

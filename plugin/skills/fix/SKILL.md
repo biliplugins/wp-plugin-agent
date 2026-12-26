@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Write a minimal fix for a GitHub issue in this WordPress plugin, show the diff, and open a pull request after you approve.
+description: Fix a bug or build a small feature from a GitHub issue in this WordPress plugin, show the diff, and open a pull request after you approve.
 argument-hint: "[issue-number]"
 disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" authorize *), Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" clone *), Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" fix_pr --dry-run *), Edit(./.wp-agent/**)
@@ -14,7 +14,7 @@ hooks:
           onFailure: block
 ---
 
-Fix GitHub issue number: $ARGUMENTS
+Resolve GitHub issue number: $ARGUMENTS
 
 If that is not a single number, ask for it. A hook blocks edits to workflows, dotfiles, dependencies and version numbers while you work. Don't work around it with shell commands: the same rules are checked again before the pull request.
 

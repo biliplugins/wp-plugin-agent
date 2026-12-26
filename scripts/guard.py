@@ -1,4 +1,8 @@
-"""Claude Code hook for the `fix` skill: block edits that patch.py would reject later.
+"""Claude Code hook for the `fix` and `watch` skills.
+
+`fix`: block edits that patch.py would reject later.
+`watch` (--watch): nobody is looking, and the issue may quote a stranger. So the fixer agent can
+only read and change the scratch copy, and nothing else in the project can be edited.
 
 Reads the tool call as JSON on stdin. Exit code 2 blocks it and shows the reason to Claude.
 """
@@ -12,6 +16,7 @@ import versions
 from patch import is_forbidden
 
 WORK_FOLDER = ".wp-agent"  # git-ignored scratch files of the skills
+FIXER = "fixer"
 
 
 def text_after(tool_input, before):
@@ -42,9 +47,28 @@ def problem(call, root):
     return None
 
 
+def watch_problem(call, root):
+    tool, tool_input = call["tool_name"], call["tool_input"]
+    folder = root / WORK_FOLDER
+    copy, answer = folder / "work", folder / "answer.json"
+    writes = tool in ("Edit", "Write", "NotebookEdit")
+    if not writes and call.get("agent_type", "").split(":")[-1] != FIXER:
+        return None
+    given = tool_input.get("file_path") or tool_input.get("notebook_path") or tool_input.get("path") or "."
+    path = Path(call.get("cwd") or root, given).resolve()
+    if path == answer or (path == folder / "task.md" and not writes):
+        return None
+    pattern = tool_input.get("pattern", "") if tool == "Glob" else tool_input.get("glob", "")
+    if path.is_relative_to(copy) and ".git" not in path.relative_to(copy).parts \
+            and not pattern.startswith(("/", "~")) and ".." not in pattern:
+        return None
+    return f"While watching, only files in {copy} can be {'changed' if writes else 'read'} (pass that folder as the path)."
+
+
 def main():
     try:
-        reason = problem(json.load(sys.stdin), Path(os.environ["CLAUDE_PROJECT_DIR"]).resolve())
+        check = watch_problem if "--watch" in sys.argv else problem
+        reason = check(json.load(sys.stdin), Path(os.environ["CLAUDE_PROJECT_DIR"]).resolve())
     except Exception as error:  # when in doubt, block
         reason = f"The edit could not be checked: {error}"
     if reason:

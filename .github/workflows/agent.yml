@@ -184,7 +184,7 @@ jobs:
             --tools "Read,Edit,Write,Grep,Glob"
             --allowedTools "Edit(./**)"
             --disallowedTools "Read(//proc/**)" "Read(./.git/**)" "Edit(./.git/**)" "Edit(./.github/**)"
-            --json-schema '{"type":"object","additionalProperties":false,"required":["fixed","title","root_cause","fix","how_to_test","risk","problem"],"properties":{"fixed":{"type":"boolean"},"title":{"type":"string"},"root_cause":{"type":"string"},"fix":{"type":"string"},"how_to_test":{"type":"string"},"risk":{"type":"string"},"problem":{"type":"string"}}}'
+            --json-schema '{"type":"object","additionalProperties":false,"required":["type","fixed","title","root_cause","fix","how_to_test","risk","problem"],"properties":{"type":{"type":"string","enum":["fix","feature"]},"fixed":{"type":"boolean"},"title":{"type":"string"},"root_cause":{"type":"string"},"fix":{"type":"string"},"how_to_test":{"type":"string"},"risk":{"type":"string"},"problem":{"type":"string"}}}'
       - name: Collect the patch
         env:
           ANSWER: ${{ steps.claude.outputs.structured_output }}

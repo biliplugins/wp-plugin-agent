@@ -1,7 +1,7 @@
 {
   "name": "wp-plugin-agent",
-  "version": "0.2.0",
-  "description": "Triage support reports, fix bugs and release WordPress plugins, with your approval at every step that leaves your computer",
+  "version": "0.3.0",
+  "description": "Triage support reports, fix bugs and release WordPress plugins",
   "author": { "name": "biliplugins" },
   "repository": "https://github.com/biliplugins/wp-plugin-agent",
   "license": "MIT"

@@ -18,11 +18,12 @@ import authorize
 import check
 import config as config_file
 import fix_pr
+import next_issue
 import patch
 
 CONFIG = config_file.load(FIXTURES / "wp-agent.yml")
 CONFIG["plugin"]["version_constant"] = "SAMPLE_VERSION"
-ANSWER = {"fixed": True, "title": "Fix crash on export", "root_cause": "count() gets a string.",
+ANSWER = {"type": "fix", "fixed": True, "title": "Fix crash on export", "root_cause": "count() gets a string.",
           "fix": "Cast to an array.", "how_to_test": "1. Export\n2. See no error", "risk": "Low", "problem": ""}
 
 
@@ -172,7 +173,7 @@ class RepoTest(unittest.TestCase):
         self.assertEqual([r["status"] for r in results], ["failed", "skipped", "skipped", "failed", "skipped"])
         self.assertEqual(results[3]["output"], "hi\n")
 
-    def run_main(self, answer, checks="[]", pulls=None, actions=True):
+    def run_main(self, answer, *extra, checks="[]", pulls=None, actions=True):
         """Run fix_pr.py with a local folder as the remote. Returns the API calls."""
         remote = self.folder / "remote.git"
         if not remote.exists():
@@ -190,7 +191,7 @@ class RepoTest(unittest.TestCase):
 
         argv = ["fix_pr.py", "--config", str(FIXTURES / "wp-agent.yml"), "--repo", str(self.repo), "--issue", "5",
                 "--answer", str(self.folder / "answer.json"), "--patch", str(self.patch),
-                "--checks", str(self.folder / "checks.json")]
+                "--checks", str(self.folder / "checks.json"), *extra]
         env = {"GITHUB_ACTIONS": "true", "GITHUB_RUN_ID": "9", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": "o/r", "BASE_BRANCH": "main"}
         with mock.patch.object(sys, "argv", argv), mock.patch.dict("os.environ", env), \
                 mock.patch("github.api", api), mock.patch("fix_pr.IN_ACTIONS", actions), contextlib.redirect_stdout(io.StringIO()):
@@ -207,15 +208,35 @@ class RepoTest(unittest.TestCase):
         self.good_fix()
         self.make_patch()
         calls = self.run_main(json.dumps(ANSWER))
-        self.assertEqual(self.branches, ["agent/issue-5-9-1"])
+        self.assertEqual(self.branches, ["fix/5-crash-on-export"])
+        self.assertIn(("POST", "/issues/5/labels", {"labels": ["agent:pr"]}), calls)
         self.assertEqual(calls[0][1], "/pulls")
         self.assertTrue(calls[0][2]["body"].startswith("Fixes #5\n"))
         self.assertEqual(calls[-1][:2], ("DELETE", "/issues/5/labels/agent%3Afix"))
 
+    def test_feature_branch_and_a_second_try(self):
+        self.good_fix()
+        self.make_patch()
+        answer = json.dumps({**ANSWER, "type": "feature", "title": "Add a popup for `new` mentions, " + "very " * 20})
+        name = "feature/5-popup-for-new-mentions-very-very-very-very"
+        for expected in (name, name + "-2"):
+            calls = self.run_main(answer)
+            self.assertIn(expected, self.branches)
+            self.assertEqual(calls[0][2]["head"], expected)
+            self.assertTrue(calls[0][2]["body"].startswith("Closes #5\n"))
+            self.git("reset", "-q", "--hard", "HEAD~1")
+
+    def test_unattended_failure_is_reported_without_a_run_link(self):
+        self.good_fix()
+        self.make_patch()
+        calls = self.run_main("", "--unattended", actions=False)
+        self.assertNotIn("actions/runs", calls[0][2]["body"])
+        self.assertIn(("POST", "/issues/5/labels", {"labels": ["agent:failed"]}), calls)
+
     def test_failures_are_reported_on_the_issue(self):
         self.good_fix()
         self.make_patch()
-        for answer in ("", "[]", "{}", json.dumps({**ANSWER, "fixed": "yes"}), json.dumps({**ANSWER, "fixed": False})):
+        for answer in ("", "[]", "{}", json.dumps({**ANSWER, "fixed": "yes"}), json.dumps({**ANSWER, "type": "../x"}), json.dumps({**ANSWER, "fixed": False})):
             with self.subTest(answer[:20]):
                 calls = self.run_main(answer)
                 self.assertEqual(calls[0][1], "/issues/5/comments")
@@ -234,6 +255,41 @@ class RepoTest(unittest.TestCase):
         self.make_patch()
         calls = self.run_main(json.dumps(ANSWER), pulls=http_error(403))
         self.assertIn("Allow GitHub Actions to create", calls[1][2]["body"])
+
+
+class NextIssueTest(unittest.TestCase):
+    def issue(self, number, login="owner", labels=(), title="T"):
+        return {"number": number, "title": title, "body": "B", "user": {"login": login},
+                "labels": [{"name": name} for name in labels]}
+
+    def waiting(self, issues, after=0):
+        def api(method, path, data=None):
+            if path.startswith("/collaborators/"):
+                if "stranger" in path:
+                    raise http_error(404)
+                return {"permission": "read" if "reader" in path else "admin"}
+            return issues
+        with mock.patch("github.api", api):
+            return [issue["number"] for issue in next_issue.waiting(after, {})]
+
+    def test_only_trusted_new_issues(self):
+        issues = [
+            self.issue(9), self.issue(3), self.issue(4, "stranger"), self.issue(5, "reader"),
+            self.issue(6, labels=["agent:pr"]), self.issue(7, labels=["agent:failed"]),
+            self.issue(8, labels=["triage:needs-info"]), self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
+            {**self.issue(11), "pull_request": {}}, self.issue(12, labels=["triage:feature-request"]),
+        ]
+        self.assertEqual(self.waiting(issues), [3, 9, 12])
+        self.assertEqual(self.waiting(issues, after=9), [12])
+
+    def test_waits_through_outages_but_not_refusals(self):
+        found = [self.issue(3)]
+        with mock.patch("next_issue.waiting", side_effect=[[], urllib.error.URLError("offline"), http_error(502), found]), \
+                mock.patch("time.sleep") as sleep:
+            self.assertEqual(next_issue.wait_for_one(0)["number"], 3)
+            self.assertEqual(sleep.call_count, 3)
+        with mock.patch("next_issue.waiting", side_effect=http_error(401)), self.assertRaises(SystemExit):
+            next_issue.wait_for_one(0)
 
 
 class PullRequestTextTest(unittest.TestCase):
