@@ -1,6 +1,6 @@
 # wp-plugin-agent
 
-A Claude Code plugin that helps you maintain your WordPress plugins. It copies wordpress.org support topics to GitHub issues, checks whether a bug is real, writes small fixes that are easy to review, and releases new versions.
+A Claude Code plugin that helps you maintain your WordPress plugins. It copies wordpress.org support topics to GitHub issues, checks whether a bug is real, writes small fixes that are easy to review, and prepares new releases.
 
 It runs in Claude Code on your computer. You don't need GitHub Actions, API keys or a server.
 
@@ -71,13 +71,13 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 | `/wp-plugin-agent:test` | Tests your current branch on your local site, with a pass or fail for twelve checks. [More](#test-a-change) |
 | `/wp-plugin-agent:pr` | Commits the change, pushes the branch and opens a pull request linked to the issue, after you approve |
 | `/wp-plugin-agent:watch` | Turns each new issue into a pull request [by itself](#work-on-new-issues-automatically) |
-| `/wp-plugin-agent:release` | Shows the next version and changelog, and releases after you approve |
+| `/wp-plugin-agent:release` | Prepares the next version and its changelog. You merge and publish it. [More](#prepare-a-release) |
 
 Each one asks before it changes anything on GitHub, except that `watch` opens pull requests. None of them runs SVN or asks for its password.
 
-The order is `get-support` → `debug` → `fix` → `review` → `test` → `pr`. After you merge the pull request, `release` comes last.
+The order is `get-support` → `debug` → `fix` → `review` → `test` → `pr`. After you merge the pull request, `release` comes last, with a pull request of its own.
 
-- **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. Merging the pull request closes the issue.
+- **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. A release has one named after its version, such as `release/1.3.0`. Merging the pull request closes the issue.
 - **While you use `debug`, `fix` or `test`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
 
 ### Get support topics
@@ -176,6 +176,27 @@ You get the problems with file and line, steps to try by hand, and a table that 
 
 While it measures, it adds a second copy of your plugin and a small file in `mu-plugins` to the site, and removes both at the end. It creates its own test data and deletes it.
 
+### Prepare a release
+
+```text
+/wp-plugin-agent:release
+/wp-plugin-agent:release 1.3.0
+```
+
+1. **It finds what is new.** It looks for the milestone of the next version, such as `v1.3.0` or `1.3.0`, and takes the pull requests merged with it. If there are none, it takes all pull requests merged since your last release.
+2. **It checks the version.** Without one, it suggests the next open milestone. It refuses a version that isn't higher than the current one, and asks if you skip one.
+3. **It writes the changelog** in the style of your older entries, and leaves out what users don't notice. You approve or change it. It also asks about "Tested up to".
+4. **It creates a branch** named after the version, such as `release/1.3.0`.
+5. **It updates the files:** the version in the main file, the constant and `Stable tag:`, and the changelog in `readme.txt`. If `README.md` repeats any of these, it is updated too. Then it shows the diff.
+
+It never commits, tags or publishes. Run `/wp-plugin-agent:pr` to open a pull request for that branch, and merge it. `release` also gives you the command to create the GitHub release after that, and tells you what to do for wordpress.org.
+
+- **If your repo has its own workflow that publishes to wordpress.org on a new release or tag, creating the GitHub release publishes your plugin.** `release` warns you about such workflows. Otherwise, publish with SVN as usual.
+- **Tag your current version** if it has no tag, for example `v1.2.3`. Without it, `release` can't tell what was merged since then.
+- **Pull requests outside the milestone** are part of the release too if they are merged. It lists them, so that you can add them to the changelog.
+- **If a hook blocks the version change,** run `/clear` first. It is still on from `debug`, `fix` or `test`.
+- **Leave development files out.** Don't copy `.git`, `.github`, `.claude` or `.wp-agent` to SVN.
+
 ### Work on new issues automatically
 
 Open a separate Claude Code session in your plugin's folder, press **Shift+Tab** until it shows [auto mode](https://code.claude.com/docs/en/permission-modes), and run `/wp-plugin-agent:watch`. In other modes it stops at a permission prompt for each step. It checks for new issues when it starts and then every hour, without using Claude while it waits. For each one it writes the change in a scratch copy, creates a branch and opens a pull request that closes the issue when you merge it. It never merges or releases, and your own files aren't touched.
@@ -186,16 +207,6 @@ Open a separate Claude Code session in your plugin's folder, press **Shift+Tab**
 - **Checks:** it only checks PHP syntax. Your other checks would run code that nobody has reviewed on your computer.
 - **How long:** until you close the session or ask it to stop. Your computer must be awake.
 
-## Releases and wordpress.org
-
-`release` updates the version and changelog, tags it and creates the GitHub release. It doesn't publish to wordpress.org itself: you deploy the new version with SVN.
-
-**If your repo has its own workflow that publishes to wordpress.org on a new release or tag, `release` starts it too.** The preview lists such workflows, so you know before you approve.
-
-- **Versions must agree.** The `Version:` header, `Stable tag:` and version constant must all state the same version, or the release stops before changing anything.
-- **Tag your current version** before the first release if it has no tag, for example `v1.2.3`. The changelog lists what was merged since that tag.
-- **Leave development files out.** Don't copy `.git`, `.github`, `.claude` or `.wp-agent` to SVN.
-
 ## Settings
 
 Setup writes the required settings to `.github/wp-plugin-agent.yml`. You can add these:
@@ -204,7 +215,7 @@ Setup writes the required settings to `.github/wp-plugin-agent.yml`. You can add
 |---|---|---|
 | `triage.max_topic_age_days` | `7` | How many days back `get-support` looks |
 | `fix.checks` | none | Commands that `fix` runs on the change, such as `["composer phpcs"]` |
-| `release.bump` | `patch` | Which part of the version goes up: `patch`, `minor` or `major` |
+| `release.bump` | `patch` | The version that `release` suggests without a milestone: `patch`, `minor` or `major` |
 
 ## Update
 
