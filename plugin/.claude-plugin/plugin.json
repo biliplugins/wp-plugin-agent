@@ -1,7 +1,7 @@
 {
   "name": "wp-plugin-agent",
-  "version": "0.10.0",
-  "description": "Turn support topics into issues, debug and fix them, and prepare releases of WordPress plugins",
+  "version": "0.10.1",
+  "description": "Take WordPress plugin reports from the forum or GitHub to a tested fix, a pull request and a new release",
   "author": { "name": "biliplugins" },
   "repository": "https://github.com/biliplugins/wp-plugin-agent",
   "license": "MIT"

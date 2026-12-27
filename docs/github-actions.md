@@ -2,7 +2,9 @@
 
 You don't need this page to use wp-plugin-agent from Claude Code: [start here](../README.md#where-to-start) instead.
 
-This mode does the same work in GitHub Actions, on a schedule, without your computer. It needs a workflow file and secrets in your plugin's repo. It uses the same scripts, config file and labels as the Claude Code commands.
+This mode does the same work in GitHub Actions, on a schedule, without your computer. It needs a workflow file and secrets in your plugin's repo. It uses the same config file and labels as the Claude Code commands, and shares many of their scripts.
+
+It also releases differently: it raises the version directly on your default branch and lists every merged pull request, without milestones or a release branch. Use either this or the `release` and `deploy` commands, not both.
 
 ```text
 wordpress.org forum
@@ -60,7 +62,7 @@ To triage with Claude, set `provider: anthropic` and a `model`, and put an Anthr
 - **Release:** add the `release` label before you merge. Without it, the merge waits for your next release.
 - **Release by hand:** open **Actions → wp-agent → Run workflow** and tick the release box. Pull requests from forks always need this.
 - **If a fix fails:** the issue gets the `agent:failed` label and a comment with the reason. Comment `/fix` to try again.
-- **If only the deploy fails:** use **Re-run failed jobs**. The version is already tagged, so don't start a new release.
+- **If only the deploy fails:** use **Re-run failed jobs**. The version is already tagged, so don't start a new release. If the log says "Authentication failed", update the SVN secrets first.
 
 After a release, each linked issue gets a comment and is closed. If it came from the forum, the comment includes a draft reply for you to post. Nothing is ever posted to the forum for you.
 
@@ -78,7 +80,7 @@ After a release, each linked issue gets a comment and is closed. If it came from
   ```
 
 - **Your repo replaces SVN trunk.** Files that exist only in trunk are removed.
-- **There is no build step.** If your plugin needs compiled files, commit them, or set `wporg_deploy: false` and deploy your own way.
+- **There is no build step.** `release.build` in the config is only for the `deploy` command. If your plugin needs compiled files, commit them, or set `wporg_deploy: false` and publish with [`deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy).
 - **Versions must agree.** The `Version:` header, `Stable tag:` and version constant must all state the same version, or the release stops before changing anything.
 - **Protected branches:** the release pushes a commit and a tag to your default branch, so GitHub Actions must be allowed to bypass the protection.
 

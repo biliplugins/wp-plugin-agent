@@ -17,4 +17,5 @@ fix:
   checks: ["composer phpcs", "composer test"]   # optional, skipped if missing
 release:
   bump: patch                           # or: minor, major
-  wporg_deploy: true
+  wporg_deploy: true                    # only for GitHub Actions
+  build: []                             # commands for the deploy command, such as ["npm ci", "npm run build"]

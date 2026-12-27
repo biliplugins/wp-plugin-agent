@@ -119,7 +119,7 @@ class FilesTest(unittest.TestCase):
             config_file.load(path)
 
     def test_readme_lists_every_command_and_links_work(self):
-        listed = set(re.findall(r"^\| `/wp-plugin-agent:([\w-]+)", (ROOT / "README.md").read_text(), re.M))
+        listed = set(re.findall(r"^\| \[`/wp-plugin-agent:([\w-]+)`\]\(\S+/wiki/\1\)", (ROOT / "README.md").read_text(), re.M))
         self.assertEqual(listed, {skill.parent.name for skill in PLUGIN.glob("skills/*/SKILL.md")})
         for page in (ROOT / "README.md", ROOT / "docs" / "github-actions.md"):
             for link in re.findall(r"\]\((?!http)([^)]+)\)", page.read_text()):
