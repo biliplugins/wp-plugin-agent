@@ -1,6 +1,6 @@
 # wp-plugin-agent
 
-A Claude Code plugin that helps you maintain your WordPress plugins. It turns wordpress.org support topics into GitHub issues, checks whether a bug is real, writes small fixes that are easy to review, and releases new versions.
+A Claude Code plugin that helps you maintain your WordPress plugins. It copies wordpress.org support topics to GitHub issues, checks whether a bug is real, writes small fixes that are easy to review, and releases new versions.
 
 It runs in Claude Code on your computer. You don't need GitHub Actions, API keys or a server.
 
@@ -47,10 +47,16 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 
 **5. Follow the "Next steps"** that setup shows at the end. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
 
-**6. Try your first command,** with the number of an open issue, or a problem in your own words. It changes no code until you pick a fix:
+**6. Bring in your support topics.** It shows you the list and asks before it creates anything:
 
 ```text
-/wp-plugin-agent:debug 12
+/wp-plugin-agent:get-support
+```
+
+**7. Debug one of them.** It shows the issues that nobody has checked yet, and you pick one:
+
+```text
+/wp-plugin-agent:debug
 ```
 
 ## Commands
@@ -58,7 +64,7 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 | Command | What it does |
 |---|---|
 | `/wp-plugin-agent:setup` | Prepares a plugin's repo, as described above |
-| `/wp-plugin-agent:triage` | Checks new wordpress.org support topics against your code, and creates GitHub issues after you approve |
+| `/wp-plugin-agent:get-support` | Copies new wordpress.org support topics to GitHub issues, after you approve the list |
 | `/wp-plugin-agent:debug 12` | Checks if issue 12 is a real bug on your local site, finds the cause, and applies the fix you pick on a new branch. [More](#debug-a-problem) |
 | `/wp-plugin-agent:fix 12` | Resolves issue 12 with the smallest change, shows you the diff, and opens a pull request after you approve |
 | `/wp-plugin-agent:review` | Checks that your current change is minimal and easy to review. Add a number to check a pull request |
@@ -68,18 +74,34 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 
 Each one asks before it changes anything on GitHub, except that `watch` opens pull requests. None of them runs SVN or asks for its password.
 
-A typical order is `triage` → `debug` → `fix` → `review` → `test` → merge the pull request → `release`.
+A typical order is `get-support` → `debug` → `fix` → `review` → `test` → merge the pull request → `release`.
 
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. Merging the pull request closes the issue.
-- **Support topics** are skipped if any issue, open or closed, contains their link. To triage one again, delete that issue. Topics older than 7 days are ignored, so old ones don't flood you on the first run.
 - **While you use `fix` or `debug`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
+
+### Get support topics
+
+```text
+/wp-plugin-agent:get-support
+/wp-plugin-agent:get-support 30
+```
+
+It lists the topics of the last 7 days, or of the number of days you give. wordpress.org only offers the most recent ones. You choose all, some or none. Each one becomes a GitHub issue with a link to the topic and the label `needs-triage`, which means that nobody has checked it yet.
+
+- **It only copies.** `debug` decides whether it is a bug.
+- **Topics are skipped** if any issue, open or closed, contains their link. To copy one again, delete that issue.
+- **Everyone who can see your repo sees the issues.** Leave out a topic that looks like a security report.
+- Nothing is ever posted on wordpress.org.
 
 ### Debug a problem
 
 ```text
+/wp-plugin-agent:debug
 /wp-plugin-agent:debug 12
 /wp-plugin-agent:debug The export page crashes when a form has no entries
 ```
+
+Without a number or a problem, it lists the open issues that nobody has checked yet: your support topics, and issues that people created on GitHub.
 
 It needs a local WordPress site that runs the code in your repo, for example one in [Local](https://localwp.com/) with the plugin's folder linked to the repo. The first time, it lists your local sites and asks which one to use. It remembers your answer in `.wp-agent/site.md`: to change it, name another site or delete that file. You can also go on without a site. It then reads the code and runs single functions with stand-ins.
 
@@ -88,14 +110,16 @@ It needs a local WordPress site that runs the code in your repo, for example one
 3. It proposes three fixes: good, better and best, and recommends one.
 4. You pick one, or none. It applies the fix on a new branch and runs the test again. It never commits or pushes.
 
+For an issue, it also offers to replace `needs-triage` with the verdict: `triage:genuine`, `triage:feature-request`, `triage:needs-info` or `triage:not-a-bug`. It can close the ones that aren't a bug. It asks first.
+
 To get a pull request in one step instead, use `/wp-plugin-agent:fix 12`.
 
 ### Work on new issues automatically
 
 Open a separate Claude Code session in your plugin's folder, press **Shift+Tab** until it shows [auto mode](https://code.claude.com/docs/en/permission-modes), and run `/wp-plugin-agent:watch`. In other modes it stops at a permission prompt for each step. It checks for new issues when it starts and then every hour, without using Claude while it waits. For each one it writes the change in a scratch copy, creates a branch and opens a pull request that closes the issue when you merge it. It never merges or releases, and your own files aren't touched.
 
-- **Which issues:** those opened by someone with write access, including the ones you file with `triage`. Anyone can open an issue in a public repo, so an issue from a stranger waits for you to run `fix` on it.
-- **Never picked up:** possible security reports, `needs info`, and issues labeled `agent:pr` or `agent:failed`. Remove that label to try an issue again.
+- **Which issues:** those opened by someone with write access, including your support topics once `debug` has given them a verdict. Anyone can open an issue in a public repo, so an issue from a stranger waits for you to run `fix` on it.
+- **Never picked up:** possible security reports, `needs-triage`, `triage:needs-info`, `triage:not-a-bug`, and issues labeled `agent:pr` or `agent:failed`. Remove that label to try an issue again.
 - **When it can't do it:** it comments on the issue with the reason, for example that a feature needs a decision from you.
 - **Checks:** it only checks PHP syntax. Your other checks would run code that nobody has reviewed on your computer.
 - **How long:** until you close the session or ask it to stop. Your computer must be awake.
@@ -116,9 +140,7 @@ Setup writes the required settings to `.github/wp-plugin-agent.yml`. You can add
 
 | Setting | Default | What it does |
 |---|---|---|
-| `triage.max_topics_per_run` | `5` | The most topics that `triage` checks at once |
-| `triage.max_topic_age_days` | `7` | Ignores older topics |
-| `triage.min_confidence` | `0.7` | Below this, a "genuine" verdict becomes "needs info" |
+| `triage.max_topic_age_days` | `7` | How many days back `get-support` looks |
 | `fix.checks` | none | Commands that `fix` runs on the change, such as `["composer phpcs"]` |
 | `release.bump` | `patch` | Which part of the version goes up: `patch`, `minor` or `major` |
 
@@ -142,14 +164,14 @@ Then open a new Claude Code session.
 
 Anyone can write in a support forum or open an issue in a public repo, so their text is treated as hostile input.
 
-- **The agents that read reports** for `triage` and `debug` can only read files. They have no shell and can't edit.
+- **The agent that reads issues** for `debug` can only read files. It has no shell and can't edit.
 - **For `watch`,** the agent has no shell, and a hook limits it to a scratch copy.
 - **Before a pull request is opened,** the change is rejected if it touches dotfiles (including `.github`), `vendor`, `node_modules`, dependency lists, `CLAUDE.md`, `AGENTS.md`, version numbers or `Stable tag`.
 
 ### What this doesn't solve
 
 - **A hostile report can still mislead the model** into a wrong verdict or a bad fix. Read the issue before you approve it, and review every line of the pull request.
-- **Security reports need care.** When triage flags one, the issue has a neutral title and no analysis. Unless the verdict is genuine, it isn't assigned to you, so look for "Possible security report" in open issues. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
+- **Security reports need care.** `get-support` doesn't recognize them, so read the titles before you approve the list. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
 - **`watch` starts without asking you.** Your review of the pull request is then the only check on the code.
 - **`fix` and `debug` have a shell,** and the hook only sees its edit tools, so check what they ask to run. The rules are checked again before the pull request is opened.
 

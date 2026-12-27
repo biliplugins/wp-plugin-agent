@@ -2,7 +2,7 @@
 
 Only issues opened by someone with write access count. Anyone can open an issue in a
 public repo, so a stranger's issue waits until the maintainer runs the `fix` skill on it.
-Issues that `triage` files count, because the maintainer approved them.
+Issues that `get-support` files are skipped until `debug` has given them a verdict.
 """
 import argparse
 import sys
@@ -13,8 +13,9 @@ from pathlib import Path
 import authorize
 import github
 from issue import SECURITY_TITLE
+from labels import UNCHECKED
 
-SKIP = {"agent:pr", "agent:failed", "triage:needs-info", "triage:not-a-bug"}
+SKIP = {UNCHECKED, "agent:pr", "agent:failed", "triage:needs-info", "triage:not-a-bug"}
 WAIT = 60 * 60  # seconds between checks
 
 

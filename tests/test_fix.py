@@ -283,7 +283,7 @@ class NextIssueTest(unittest.TestCase):
         issues = [
             self.issue(9), self.issue(3), self.issue(4, "stranger"), self.issue(5, "reader"),
             self.issue(6, labels=["agent:pr"]), self.issue(7, labels=["agent:failed"]),
-            self.issue(8, labels=["triage:needs-info"]), self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
+            self.issue(8, labels=["triage:needs-info"]), self.issue(13, labels=["needs-triage"]), self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
             {**self.issue(11), "pull_request": {}}, self.issue(12, labels=["triage:feature-request"]),
         ]
         self.assertEqual(self.waiting(issues), [3, 9, 12])

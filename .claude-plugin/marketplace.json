@@ -6,7 +6,7 @@
     {
       "name": "wp-plugin-agent",
       "source": "./plugin",
-      "description": "Triage support reports, fix bugs and release WordPress plugins"
+      "description": "Turn support topics into issues, debug and fix them, and release WordPress plugins"
     }
   ]
 }

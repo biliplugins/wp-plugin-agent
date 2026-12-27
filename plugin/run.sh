@@ -32,7 +32,6 @@ if [ "$name" != guard ]; then  # the hook runs on every edit, so keep it fast
   # Scratch folder. Its own .gitignore keeps it out of git.
   mkdir -p .wp-agent
   echo '*' > .wp-agent/.gitignore
-  cp "$root/prompts/triage.md" .wp-agent/triage.md
   if command -v gh >/dev/null; then
     [ -n "${GITHUB_TOKEN:-}" ] || GITHUB_TOKEN=$(gh auth token 2>/dev/null || true)
     [ -n "${GITHUB_REPOSITORY:-}" ] || GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)

@@ -119,7 +119,7 @@ class FilesTest(unittest.TestCase):
             config_file.load(path)
 
     def test_readme_lists_every_command_and_links_work(self):
-        listed = set(re.findall(r"^\| `/wp-plugin-agent:(\w+)", (ROOT / "README.md").read_text(), re.M))
+        listed = set(re.findall(r"^\| `/wp-plugin-agent:([\w-]+)", (ROOT / "README.md").read_text(), re.M))
         self.assertEqual(listed, {skill.parent.name for skill in PLUGIN.glob("skills/*/SKILL.md")})
         for page in (ROOT / "README.md", ROOT / "docs" / "github-actions.md"):
             for link in re.findall(r"\]\((?!http)([^)]+)\)", page.read_text()):
@@ -131,9 +131,8 @@ class FilesTest(unittest.TestCase):
                     slugs = {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in titles}
                     self.assertIn(heading, slugs, f"{page.name}: {link}")
 
-    def test_agents_that_only_read_have_no_other_tools(self):
-        for name in ("triager", "debugger"):
-            self.assertIn("\ntools: Read, Grep, Glob\n", (PLUGIN / "agents" / f"{name}.md").read_text())
+    def test_the_agent_that_reads_issues_has_no_other_tools(self):
+        self.assertIn("\ntools: Read, Grep, Glob\n", (PLUGIN / "agents" / "debugger.md").read_text())
 
     def test_example_workflow_passes_every_secret(self):
         def load(path):

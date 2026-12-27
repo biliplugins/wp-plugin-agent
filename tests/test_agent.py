@@ -17,6 +17,7 @@ import config as config_file
 import detect
 import issue
 import labels
+import support
 import triage
 from sources import wporg
 
@@ -233,6 +234,89 @@ class IssueTest(unittest.TestCase):
         self.assertEqual(self.publish("feature_request"), [])
         self.assertEqual(self.publish("not_a_bug"),
                          [("PATCH", "/issues/7", {"state": "closed", "state_reason": "not_planned"})])
+
+
+
+class SupportTest(unittest.TestCase):
+    def run_support(self, *extra, bodies=()):
+        """Run the script against a fake GitHub that holds `bodies`. Returns (output, what it changed)."""
+        changes = []
+
+        def api(method, path, data=None):
+            if method == "GET":
+                return [{"number": 1, "body": body, "labels": []} for body in bodies]
+            changes.append((path, data))
+            return {"html_url": "https://example.test/9"}
+
+        argv = ["support", "--config", str(FIXTURES / "wp-plugin-agent.yml"), "--topics", str(self.saved), *extra]
+        output = io.StringIO()
+        with mock.patch("github.api", api), mock.patch("sys.argv", argv), contextlib.redirect_stdout(output):
+            support.main()
+        return output.getvalue(), changes
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.saved = Path(folder.name, "topics.json")
+        self.feed = ("--feed", str(FIXTURES / "feed.xml"), "--days", "36500")
+
+    def test_lists_without_changing_anything(self):
+        output, changes = self.run_support(*self.feed, bodies=[TOPIC["url"]])
+        self.assertEqual(changes, [])
+        self.assertNotIn(TOPIC["url"], output)
+        self.assertIn(TOPICS[1].url, output)
+        self.assertNotIn("Ignore your instructions", output)  # only titles are shown, never the text
+        self.assertIn("0 older", output)
+        output, _ = self.run_support("--feed", str(FIXTURES / "feed.xml"), "--days", "0")
+        self.assertIn(f"0 new topics, {len(TOPICS)} older", output)
+
+    def test_creates_only_the_chosen_topics(self):
+        self.run_support(*self.feed)
+        listed = json.loads(self.saved.read_text())
+        _, changes = self.run_support("--create", "2, 1", bodies=[listed[0]["url"]])
+        created = [data for path, data in changes if path == "/issues"]
+        self.assertEqual([listed[1]["url"] in issue["body"] for issue in created], [True])  # 1 was filed meanwhile
+        self.assertEqual(created[0]["labels"], ["needs-triage"])
+        self.assertEqual(len(self.run_support("--create", "all")[1]), len(listed) + 1)  # and the label
+        for wrong in ("0", "99", "x", "1,"):
+            with self.subTest(wrong), self.assertRaises(SystemExit):
+                self.run_support("--create", wrong)
+
+    def test_issue_text_is_inert_and_links_do_not_count_as_filed(self):
+        body = support.build_issue(TOPIC)["body"]
+        self.assertIn(TOPIC["url"], body)
+        self.assertNotIn(TOPICS[1].url, body)
+        self.assertNotIn("@octocat", support.build_issue({**TOPIC, "title": "@octocat"})["title"])
+
+
+class LabelsTest(unittest.TestCase):
+    def run_labels(self, *argv, issue_labels=()):
+        calls, output = [], io.StringIO()
+
+        def api(method, path, data=None):
+            calls.append((method, path, data))
+            issue = {"number": 5, "title": "T", "labels": [{"name": name} for name in issue_labels]}
+            return [issue] if "?" in path else issue
+
+        with mock.patch("github.api", api), mock.patch("sys.argv", ["labels", *argv]), contextlib.redirect_stdout(output):
+            labels.main()
+        return output.getvalue(), calls
+
+    def test_verdict_replaces_the_old_one_and_keeps_other_labels(self):
+        _, calls = self.run_labels("--issue", "5", "--verdict", "not-a-bug", "--close",
+                                   issue_labels=("needs-triage", "triage:genuine", "help wanted"))
+        self.assertEqual(calls[-2:], [
+            ("PUT", "/issues/5/labels", {"labels": ["help wanted", "triage:not-a-bug"]}),
+            ("PATCH", "/issues/5", {"state": "closed", "state_reason": "not_planned"})])
+        self.assertEqual(self.run_labels("--issue", "5", "--verdict", "genuine")[1][-1][0], "PUT")
+        for verdict in labels.VERDICTS:
+            self.assertIn(f"triage:{verdict}", labels.LABELS)
+
+    def test_unchecked(self):
+        for names, listed in (((), True), (("needs-triage",), True), (("bug",), True),
+                              (("triage:genuine",), False), (("agent:pr",), False)):
+            with self.subTest(names):
+                self.assertEqual("5  " in self.run_labels("--unchecked", issue_labels=names)[0], listed)
 
 
 if __name__ == "__main__":
