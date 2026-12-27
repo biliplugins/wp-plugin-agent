@@ -13,7 +13,7 @@ It runs in Claude Code on your computer. You don't need GitHub Actions, API keys
 - the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`
 - your WordPress plugin in a GitHub repo, cloned to your computer
 - for `debug`, `fix` and `test`: a local WordPress site that runs that code, for example in [Local](https://localwp.com/), and [WP-CLI](https://wp-cli.org/)
-- for `deploy` only: `svn` and `rsync`. On a Mac, install SVN with `brew install svn`.
+- only to publish with SVN from your computer: `svn` and `rsync`. On a Mac, install SVN with `brew install svn`.
 
 **2. Install the agent.** You do this once:
 
@@ -74,8 +74,8 @@ Run the commands in this order, in your plugin's folder:
 | 5 | `/wp-plugin-agent:test` | Try the listed steps by hand |
 | 6 | `/wp-plugin-agent:pr` | Approve it, add the pull request to the milestone of the next version, and merge it |
 | 7 | `/wp-plugin-agent:release 1.3.0` | Run `/clear` first. Approve the changelog |
-| 8 | `/wp-plugin-agent:pr` | Approve it, merge the release's pull request, and create the GitHub release with the command from step 7 |
-| 9 | `/wp-plugin-agent:deploy 1.3.0` | Approve the list of files. Skip this step if a workflow in your repo publishes your plugin |
+| 8 | `/wp-plugin-agent:pr` | Approve it, and merge the release's pull request |
+| 9 | `/wp-plugin-agent:deploy 1.3.0` | Approve the GitHub release, which starts your deploy workflow. If that fails or you have none, approve the files to publish with SVN |
 
 Do steps 2 to 6 for each issue, and steps 7 to 9 once for each version. For an issue that somebody opened on GitHub, start with step 2.
 
@@ -93,7 +93,7 @@ Each command has a page in the [wiki](https://github.com/biliplugins/wp-plugin-a
 | [`/wp-plugin-agent:test`](https://github.com/biliplugins/wp-plugin-agent/wiki/test) | Tests a branch on your local site, with a pass or fail for twelve checks |
 | [`/wp-plugin-agent:pr`](https://github.com/biliplugins/wp-plugin-agent/wiki/pr) | Commits the change, pushes the branch and opens a pull request, after you approve |
 | [`/wp-plugin-agent:release`](https://github.com/biliplugins/wp-plugin-agent/wiki/release) | Prepares the next version and its changelog on a new branch |
-| [`/wp-plugin-agent:deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy) | Publishes a release to wordpress.org with SVN, after you approve the list of files |
+| [`/wp-plugin-agent:deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy) | Creates the GitHub release, which starts your deploy workflow. If that fails or you have none, it publishes with SVN |
 | [`/wp-plugin-agent:watch`](https://github.com/biliplugins/wp-plugin-agent/wiki/watch) | Turns each new issue into a pull request by itself |
 
 - **They ask first.** Each one asks before it changes anything on GitHub or wordpress.org, except that `watch` opens pull requests by itself. None asks for a password.
@@ -108,7 +108,7 @@ Setup writes the required settings to `.github/wp-plugin-agent.yml`. You can add
 |---|---|---|
 | `triage.max_topic_age_days` | `7` | How many days back `get-support` looks |
 | `fix.checks` | none | Commands that `fix` and `test` run on the change, such as `["composer phpcs"]` |
-| `release.build` | none | Commands that `deploy` runs before it publishes, such as `["npm ci", "npm run build"]` |
+| `release.build` | none | Commands that `deploy` runs before it publishes with SVN, such as `["npm ci", "npm run build"]` |
 | `release.bump` | `patch` | The version that `release` suggests without a milestone: `patch`, `minor` or `major` |
 
 ## Update
@@ -135,7 +135,7 @@ Anyone can write in a support forum or open an issue in a public repo, so their 
 - **For `watch`,** the agent has no shell, and a hook limits it to a scratch copy.
 - **Before `watch` opens a pull request,** the change is rejected if it touches dotfiles (including `.github`), `vendor`, `node_modules`, dependency lists, `CLAUDE.md`, `AGENTS.md`, version numbers or `Stable tag`.
 
-- **`release` never commits, tags or publishes.** `deploy` publishes only what it showed you: if a prepared file changes after that, it refuses.
+- **`release` never commits, tags or publishes.** `deploy` asks before it creates the GitHub release, and again before it publishes with SVN. With SVN, it publishes only the files it showed you.
 - **No command asks for a password or key.** SVN and the GitHub CLI use the logins saved on your computer.
 
 ### What this doesn't solve
@@ -144,8 +144,8 @@ Anyone can write in a support forum or open an issue in a public repo, so their 
 - **Security reports need care.** `get-support` doesn't recognize them, so read the titles before you approve the list. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
 - **`watch` starts without asking you.** Your review of the pull request is then the only check on the code.
 - **`debug`, `fix` and `test` have a shell,** and the hook only sees their edit tools, so check what they ask to run. They run your plugin's code on your local site.
-- **`deploy` runs your build commands** on your computer, which also run code from your npm or Composer packages. `pr` shows you every file before it commits, and warns about protected ones.
-- **A published version can't be taken back.** Read the list of files that `deploy` shows before you say yes.
+- **`deploy` runs your build commands** on your computer if it publishes with SVN, which also run code from your npm or Composer packages. `pr` shows you every file before it commits, and warns about protected ones.
+- **A published version can't be taken back.** If a workflow publishes your plugin, your yes to the GitHub release is the last one.
 
 ## Development
 

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -105,9 +106,51 @@ class DeployTest(unittest.TestCase):
         self.refused("Found no tags for 1.2.5", version="1.2.5")
         self.write("readme.txt", "Stable tag: 1.2.3\n")
         self.tag("v1.2.4")
-        self.refused("readme.txt in the tag should say 1.2.4, but it says: 1.2.3")
+        self.refused("readme.txt should say 1.2.4, but it says: 1.2.3")
         run("git", "push", "-q", "origin", ":refs/tags/v1.2.4")
         self.refused("isn't the same on GitHub")
+
+    def check(self, *version, released=False, published=False):
+        missing = urllib.error.HTTPError("x", 404, "", None, None)
+        reply = {"return_value": {"html_url": "https://github.com/o/r/releases/x"}} if released else {"side_effect": missing}
+        with mock.patch.object(sys, "argv", ["deploy.py", "--check", *version]), \
+                mock.patch.dict("os.environ", GITHUB_REPOSITORY="o/r", BASE_BRANCH="main"), \
+                mock.patch("deploy.found", return_value=published), mock.patch("deploy.github.api", **reply), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            deploy.main()
+        return printed.getvalue()
+
+    def test_check_before_the_release(self):
+        """The version is merged, but has no tag. The working files and branch don't count."""
+        self.write("sample-forms.php", MAIN.format("1.3.0"))
+        self.write("readme.txt", "Stable tag: 1.3.0\n\n== Changelog ==\n\n= 1.3.0 =\n* New popup\n\n= 1.2.4 =\n* Old\n")
+        self.write(".github/workflows/d.yml", "on: release\njobs: {x: {uses: 10up/action-wordpress-plugin-deploy}}")
+        self.tag("temporary")
+        run("git", "push", "-q", "origin", ":refs/tags/temporary")
+        run("git", "tag", "-d", "temporary")
+        commit = run("git", "rev-parse", "HEAD").strip()
+        run("git", "checkout", "-q", "v1.2.4")
+        text = self.check()
+        for part in ("Version: 1.3.0\nOn wordpress.org: no\nGitHub release: no\n", "v1.3.0, new", "d.yml (looks like it publishes",
+                     f'gh release create v1.3.0 --target {commit} --title "v1.3.0"'):
+            self.assertIn(part, text)
+        self.assertEqual(Path(".wp-agent/release-notes.md").read_text(), "* New popup\n")
+        with self.assertRaisesRegex(SystemExit, "should say 1.4.0.*\n.*release/1.4.0 merged"):
+            self.check("--version", "1.4.0")
+
+    def test_check_after_the_release(self):
+        text = self.check("--version", "1.2.4", released=True, published=True)
+        for part in ("YES, already published", "GitHub release: https://", "v1.2.4, exists", "NONE: the changelog"):
+            self.assertIn(part, text)
+        self.assertNotIn("gh release create", text)
+
+    def test_only_404_means_not_there(self):
+        for code, expected in ((404, False), (503, None)):
+            get = mock.Mock(side_effect=urllib.error.HTTPError("x", code, "", None, None))
+            if expected is None:
+                self.assertRaises(urllib.error.HTTPError, deploy.found, "x", get)
+            else:
+                self.assertFalse(deploy.found("x", get))
 
     def test_failed_build(self):
         self.refused("“echo oops && false” failed:\noops", "--build", "echo oops && false")
@@ -115,11 +158,10 @@ class DeployTest(unittest.TestCase):
     def test_warnings(self):
         self.write("package.json", '{"scripts": {"build": "x"}}')
         self.write("tests/a.php", "x")
-        self.write(".github/workflows/d.yml", "on: release\njobs: {x: {uses: 10up/action-wordpress-plugin-deploy}}")
         self.write(".wordpress-org/icon.svg", "new")
         self.tag("v1.2.4")
         text = self.deploy()
-        for part in ("nothing was built", "trunk/tests/a.php", "this workflow publishes too", "Changed (3):\n  assets/icon.svg"):
+        for part in ("nothing was built", "trunk/tests/a.php", "Changed (3):\n  assets/icon.svg"):
             self.assertIn(part, text)
 
     def test_without_a_saved_login(self):

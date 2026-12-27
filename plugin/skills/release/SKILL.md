@@ -6,7 +6,7 @@ disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" changes *)
 ---
 
-Prepare a release of this plugin on its own branch, `release/<version>`. The user commits, tags and publishes it.
+Prepare a release of this plugin on its own branch, `release/<version>`. The user commits it with `pr` and publishes it with `deploy`.
 
 Version (may be empty): $ARGUMENTS
 
@@ -71,7 +71,4 @@ If a hook blocks an edit to the version, `debug`, `fix` or `test` ran in this se
 Write the changelog lines to `.wp-agent/release-notes.md`. End with "The release is on `release/<version>`, ready for you to review. Nothing has been committed." Then give these steps, with the real values, each command in its own code block:
 
 1. **Open a pull request:** `/wp-plugin-agent:pr` commits, pushes the branch and opens it, after they approve. Then they merge it on GitHub.
-2. **Create the GitHub release and tag,** only after the merge, because the tag must contain the new version: `gh release create <tag> --target <default branch> --title "<tag>" --notes-file .wp-agent/release-notes.md`. Write the tag like the older ones, with or without `v`.
-3. **Publish on wordpress.org:**
-   - If step 2 of these next steps starts a workflow that looks like it publishes there, put this **before** the `gh` command, in bold: creating the release publishes the plugin to every user, so they don't need SVN as well. Name the workflow.
-   - If not: `/wp-plugin-agent:deploy <version>`, after the GitHub release. It publishes the tag with SVN, after they approve.
+2. **Publish it,** only after the merge: `/wp-plugin-agent:deploy <version>`. It creates the GitHub release and the tag, after they approve. If a workflow in the repo publishes to wordpress.org, that starts it: name the workflow. If it fails, or if there is none, `deploy` publishes with SVN from their computer, after they approve the files.

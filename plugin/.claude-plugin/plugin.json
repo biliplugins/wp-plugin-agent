@@ -1,6 +1,6 @@
 {
   "name": "wp-plugin-agent",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Take WordPress plugin reports from the forum or GitHub to a tested fix, a pull request and a new release",
   "author": { "name": "biliplugins" },
   "repository": "https://github.com/biliplugins/wp-plugin-agent",

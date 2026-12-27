@@ -1,8 +1,10 @@
-"""Publish a release tag to wordpress.org with SVN. Used by the `deploy` skill.
+"""Publish a release to wordpress.org. Used by the `deploy` skill.
 
+  run.sh deploy --check [--version 1.3.0]                                     what is released already, and what comes next
   run.sh deploy --version 1.3.0 [--build "npm ci" --build "npm run build"]    prepare, and show what would change
   run.sh deploy --version 1.3.0 --publish [--username NAME]                   publish exactly what was prepared
 
+The check only reads. A GitHub release may start a workflow that publishes. The other two publish with SVN instead.
 Prepares trunk and tags/1.3.0 in .wp-agent/deploy/svn from the tag's code on GitHub, never from the working files.
 Uses the password that SVN has saved on this computer, and never asks for it.
 """
@@ -15,14 +17,19 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import config as config_file
+import github
 import release
 import versions
 from patch import git
 
 FOLDER = Path(".wp-agent/deploy")
+NOTES = Path(".wp-agent/release-notes.md")
+VERSION = re.compile(r"\d+(\.\d+){1,3}")
 NEVER = (".git", ".github", ".claude", ".wp-agent", ".wordpress-org", ".distignore", ".gitattributes", ".gitignore",
          "node_modules", ".DS_Store")
 SUSPICIOUS = re.compile(r"(^|/)(\.env[^/]*|[^/]+\.(zip|sql|log|pem|key|map|sh)|tests?|\.vscode|\.idea|CLAUDE\.md)(/|$)", re.I)
@@ -61,7 +68,63 @@ def check_versions(code, config, version):
     for path in (config["plugin"]["main_file"], readme):
         stated = versions.stated((code / path).read_text(encoding="utf-8", errors="replace"), path, config)
         if not stated or any(value.strip("'\"") != version for value in stated):
-            raise DeployError(f"{path} in the tag should say {version}, but it says: {', '.join(stated) or 'nothing'}")
+            raise DeployError(f"{path} should say {version}, but it says: {', '.join(stated) or 'nothing'}")
+
+
+def found(url, get=urllib.request.urlopen):
+    """False if the address doesn't exist. Any other problem is an error, not a no."""
+    try:
+        get(url, timeout=30).close()
+        return True
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+
+
+def on_github(tag):
+    try:
+        return github.api("GET", f"/releases/tags/{tag}")["html_url"]
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def check(config, version, url):
+    """Show what is released already. Saves the version's changelog as notes for the GitHub release."""
+    if not os.environ.get("GITHUB_REPOSITORY"):
+        raise DeployError("Can't tell which GitHub repo this is. Run: gh auth login")
+    git(".", "fetch", "-q", "--tags", "origin")
+    default, main_file = f"origin/{os.environ['BASE_BRANCH']}", config["plugin"]["main_file"]
+    if not version:
+        version = (versions.stated(git(".", "show", f"{default}:{main_file}").decode(errors="replace"), main_file, config) or [""])[0]
+        if not VERSION.fullmatch(version):
+            raise DeployError(f"{main_file} has no version like 1.2.3")
+    tagged = bool(git(".", "tag", "--list", f"v{version}", version).strip())
+    newest = (git(".", "tag", "--sort=-creatordate").decode().split() or ["v"])[0]
+    tag = release_tag(version) if tagged else ("v" if newest.startswith("v") else "") + version
+    commit = git(".", "rev-parse", f"refs/tags/{tag}^{{commit}}" if tagged else default).decode().strip()
+    with tempfile.TemporaryDirectory() as folder:
+        code = Path(folder) / "code"
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", ".", str(code)], check=True)
+        git(code, "checkout", "-q", "--detach", commit)
+        try:
+            check_versions(code, config, version)
+        except DeployError as reason:
+            raise DeployError(f"{reason}" + ("" if tagged else f"\nIs the pull request of release/{version} merged?")) from None
+        workflows = release.started_workflows(code)
+        readme = next(path for path in code.iterdir() if path.name.lower() == "readme.txt").read_text(encoding="utf-8", errors="replace")
+    entry = re.search(rf"^=+[ \t]*v?{re.escape(version)}\b(?!\.\d)[^\n]*\n(.*?)(?=^=|\Z)", readme, re.M | re.S)
+    NOTES.write_text((entry[1].strip() if entry else "") + "\n", encoding="utf-8")
+
+    published, page = found(f"{url}/tags/{version}/"), on_github(tag)
+    print(f"Version: {version}\nOn wordpress.org: {'YES, already published' if published else 'no'}")
+    print(f"GitHub release: {page or 'no'}\nTag: {tag}, {'exists' if tagged else 'new'}, commit {commit}")
+    print("Workflows that a GitHub release or tag starts: " + (", ".join(workflows) or "none"))
+    print(f"Notes in {NOTES}:\n{NOTES.read_text(encoding='utf-8').strip() or 'NONE: the changelog has no entry for this version'}")
+    if not page and not published:
+        print(f'\nTo create the GitHub release:\ngh release create {tag} --target {commit} --title "{tag}" --notes-file {NOTES}')
 
 
 def build(code, commands):
@@ -128,7 +191,6 @@ def prepare(config, version, commands, url):
         sync(code, target / "trunk", excludes)
         if (code / ".wordpress-org").is_dir() and (target / "assets").exists():
             sync(code / ".wordpress-org", target / "assets", (".DS_Store",))
-        publishing = [name for name in release.started_workflows(code) if "publishes" in name]
         scripts = json.loads((code / "package.json").read_text()).get("scripts", {}) if (code / "package.json").exists() else {}
     if not (target / "trunk" / config["plugin"]["main_file"]).exists():
         raise DeployError("The plugin's main file would be left out. Check .distignore.")
@@ -147,8 +209,6 @@ def prepare(config, version, commands, url):
         print(f"\nWARNING, users don't need these ({len(odd)}):" + "".join(f"\n  {path}" for path in odd[:20]))
     if not commands and "build" in scripts:
         print("\nWARNING: package.json has a build script, and nothing was built")
-    if publishing:
-        print(f"\nWARNING: this workflow publishes too, when you create the GitHub release: {', '.join(publishing)}")
 
 
 def publish(version, username, url):
@@ -176,26 +236,29 @@ def publish(version, username, url):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=".github/wp-plugin-agent.yml")
-    parser.add_argument("--version", required=True)
+    parser.add_argument("--version", default="", help="needed for everything but --check")
+    parser.add_argument("--check", action="store_true")
     parser.add_argument("--build", action="append", metavar="COMMAND", help="replaces release.build in the config")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--username")
     args = parser.parse_args()
     config = config_file.load(args.config)
     version = args.version.removeprefix("v")
-    if not re.fullmatch(r"\d+(\.\d+){1,3}", version):
+    if not VERSION.fullmatch(version) and (version or not args.check):
         sys.exit(f"Problem: “{version}” is not a version like 1.2.3")
     for tool in ("svn", "rsync"):
-        if not shutil.which(tool):
+        if not args.check and not shutil.which(tool):
             sys.exit(f"Problem: {tool} is not installed" + (". On a Mac: brew install svn" if tool == "svn" else ""))
     # Tests use a local SVN repo.
     url = os.environ.get("WP_AGENT_SVN_URL") or f"https://plugins.svn.wordpress.org/{config['plugin']['slug']}"
     try:
-        if args.publish:
+        if args.check:
+            check(config, version, url)
+        elif args.publish:
             publish(version, args.username, url)
         else:
             prepare(config, version, args.build or config["release"]["build"], url)
-    except (DeployError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as reason:
+    except (DeployError, subprocess.CalledProcessError, subprocess.TimeoutExpired, urllib.error.URLError) as reason:
         sys.exit(f"Problem: {reason}")
 
 
