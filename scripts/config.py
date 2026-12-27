@@ -25,7 +25,7 @@ DEFAULTS = {
         "max_topic_age_days": 7,
     },
     "fix": {"max_turns": 30, "checks": []},
-    "release": {"bump": "patch", "wporg_deploy": True},
+    "release": {"bump": "patch", "wporg_deploy": True, "build": []},
 }
 
 
@@ -102,6 +102,8 @@ def _validate(config, raw):
 
     release = config["release"]
     check(release["bump"] in ("patch", "minor", "major"), "release.bump must be patch, minor or major")
+    check(isinstance(release["build"], list) and all(isinstance(c, str) and c.strip() for c in release["build"]),
+          "release.build must be a list of commands")
     check(isinstance(release["wporg_deploy"], bool), "release.wporg_deploy must be true or false")
 
 

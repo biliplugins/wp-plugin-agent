@@ -74,4 +74,4 @@ Write the changelog lines to `.wp-agent/release-notes.md`. End with "The release
 2. **Create the GitHub release and tag,** only after the merge, because the tag must contain the new version: `gh release create <tag> --target <default branch> --title "<tag>" --notes-file .wp-agent/release-notes.md`. Write the tag like the older ones, with or without `v`.
 3. **Publish on wordpress.org:**
    - If step 2 of these next steps starts a workflow that looks like it publishes there, put this **before** the `gh` command, in bold: creating the release publishes the plugin to every user, so they don't need SVN as well. Name the workflow.
-   - If not, they publish with SVN as they always do: update `trunk`, copy it to `tags/<version>`, and commit. `.git`, `.github`, `.claude` and `.wp-agent` must not be copied.
+   - If not: `/wp-plugin-agent:deploy <version>`, after the GitHub release. It publishes the tag with SVN, after they approve.

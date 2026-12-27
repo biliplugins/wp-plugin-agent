@@ -72,10 +72,11 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 | `/wp-plugin-agent:pr` | Commits the change, pushes the branch and opens a pull request linked to the issue, after you approve |
 | `/wp-plugin-agent:watch` | Turns each new issue into a pull request [by itself](#work-on-new-issues-automatically) |
 | `/wp-plugin-agent:release` | Prepares the next version and its changelog. You merge and publish it. [More](#prepare-a-release) |
+| `/wp-plugin-agent:deploy 1.3.0` | Publishes a release to wordpress.org with SVN, after you approve the list of files. [More](#publish-on-wordpressorg) |
 
-Each one asks before it changes anything on GitHub, except that `watch` opens pull requests. None of them runs SVN or asks for its password.
+Each one asks before it changes anything on GitHub, except that `watch` opens pull requests. Only `deploy` publishes to wordpress.org, and none asks for your SVN password.
 
-The order is `get-support` → `debug` → `fix` → `review` → `test` → `pr`. After you merge the pull request, `release` comes last, with a pull request of its own.
+The order is `get-support` → `debug` → `fix` → `review` → `test` → `pr`. After you merge the pull request, `release` comes next, with a pull request of its own. `deploy` comes last, if nothing else publishes your plugin.
 
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. A release has one named after its version, such as `release/1.3.0`. Merging the pull request closes the issue.
 - **While you use `debug`, `fix` or `test`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
@@ -192,11 +193,27 @@ While it measures, it adds a second copy of your plugin and a small file in `mu-
 
 It never commits, tags or publishes. Run `/wp-plugin-agent:pr` to open a pull request for that branch, and merge it. `release` also gives you the command to create the GitHub release after that, and tells you what to do for wordpress.org.
 
-- **If your repo has its own workflow that publishes to wordpress.org on a new release or tag, creating the GitHub release publishes your plugin.** `release` warns you about such workflows. Otherwise, publish with SVN as usual.
+- **If your repo has its own workflow that publishes to wordpress.org on a new release or tag, creating the GitHub release publishes your plugin.** `release` warns you about such workflows. Otherwise, use `deploy`.
 - **Tag your current version** if it has no tag, for example `v1.2.3`. Without it, `release` can't tell what was merged since then.
 - **Pull requests outside the milestone** are part of the release too if they are merged. It lists them, so that you can add them to the changelog.
 - **If a hook blocks the version change,** run `/clear` first. It is still on from `debug`, `fix` or `test`.
-- **Leave development files out.** Don't copy `.git`, `.github`, `.claude` or `.wp-agent` to SVN.
+
+### Publish on wordpress.org
+
+```text
+/wp-plugin-agent:deploy 1.3.0
+```
+
+Use this if you publish with SVN from your computer. You don't need it if a workflow in your repo already publishes your releases. Run it after you created the GitHub release.
+
+1. It takes the code of that version's tag, not your working files, and runs your build commands on it.
+2. It leaves out what your `.distignore` lists, and always `.git`, `.github`, `.claude`, `.wp-agent` and `node_modules`. If you have a `.wordpress-org` folder, it updates your plugin page's images from it.
+3. It shows which files would be added, changed and removed on wordpress.org.
+4. Only after your yes, it updates `trunk` and creates `tags/1.3.0` in one step. **Every user gets the update, and it can't be undone.**
+
+It refuses a version that is already published, or that differs from the version in the plugin's files.
+
+**Your password:** it uses the login that SVN has saved on your computer. If there is none, it gives you one command to run in your own terminal, where SVN asks for the password. The agent never sees it. You can set that password in your wordpress.org profile, under **Account & Security**.
 
 ### Work on new issues automatically
 
@@ -216,6 +233,7 @@ Setup writes the required settings to `.github/wp-plugin-agent.yml`. You can add
 |---|---|---|
 | `triage.max_topic_age_days` | `7` | How many days back `get-support` looks |
 | `fix.checks` | none | Commands that `fix` runs on the change, such as `["composer phpcs"]` |
+| `release.build` | none | Commands that `deploy` runs before it publishes, such as `["npm ci", "npm run build"]` |
 | `release.bump` | `patch` | The version that `release` suggests without a milestone: `patch`, `minor` or `major` |
 
 ## Update
