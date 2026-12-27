@@ -1,6 +1,6 @@
 {
   "name": "wp-plugin-agent",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Turn support topics into issues, debug and fix them, and release WordPress plugins",
   "author": { "name": "biliplugins" },
   "repository": "https://github.com/biliplugins/wp-plugin-agent",

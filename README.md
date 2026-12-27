@@ -112,6 +112,8 @@ It needs a local WordPress site that runs the code in your repo, for example one
 
 For an issue, it also offers to replace `needs-triage` with the verdict: `triage:genuine`, `triage:feature-request`, `triage:needs-info` or `triage:not-a-bug`. It can close the ones that aren't a bug. It asks first.
 
+If the issue is a feature request, there is nothing to reproduce. Instead, it writes a short plan: the goal, the files to change, how to test it, and the questions only you can answer. After you approve the plan, it adds it to the issue as a comment. It doesn't build the feature.
+
 To get a pull request in one step instead, use `/wp-plugin-agent:fix 12`.
 
 ### Work on new issues automatically

@@ -4,10 +4,12 @@
     python scripts/labels.py --unchecked                      list open issues without a verdict
     python scripts/labels.py --pulls 12                       show open pull requests for an issue
     python scripts/labels.py --issue 12 --verdict genuine     label an issue (add --close to close it)
+    ... --verdict feature-request --comment plan.md           also post that file as a comment
 """
 import argparse
 import json
 import re
+from pathlib import Path
 
 import github
 
@@ -59,7 +61,7 @@ def pulls_note(pulls):
     return "open pull request: " + ", ".join(f"#{number}" for number in pulls) if pulls else ""
 
 
-def set_verdict(number, verdict, close):
+def set_verdict(number, verdict, close, comment=""):
     """Replace the old verdict and "needs-triage", and keep the issue's other labels."""
     name = f"triage:{verdict}"
     github.ensure_label(name, *LABELS[name])
@@ -69,6 +71,8 @@ def set_verdict(number, verdict, close):
     if close:
         github.api("PATCH", f"/issues/{number}", {"state": "closed", "state_reason": "not_planned"})
     print(f"Issue {number}: {name}" + (", closed" if close else ""))
+    if comment:
+        print("Comment: " + github.api("POST", f"/issues/{number}/comments", {"body": comment})["html_url"])
 
 
 def main():
@@ -78,8 +82,9 @@ def main():
     parser.add_argument("--issue", type=int)
     parser.add_argument("--verdict", choices=VERDICTS)
     parser.add_argument("--close", action="store_true")
+    parser.add_argument("--comment", metavar="FILE")
     args = parser.parse_args()
-    if (args.unchecked or args.pulls) and (args.issue or args.verdict or args.close):
+    if (args.unchecked or args.pulls) and (args.issue or args.verdict or args.close or args.comment):
         parser.error("--unchecked and --pulls only read")  # the debug skill runs them without asking
     if args.unchecked:
         found, pulls = unchecked(), open_pulls()
@@ -90,8 +95,11 @@ def main():
     elif args.pulls:
         print(pulls_note(open_pulls().get(args.pulls)) or "no open pull request")
     elif args.issue and args.verdict:
-        set_verdict(args.issue, args.verdict, args.close)
-    elif args.issue or args.verdict or args.close:
+        comment = Path(args.comment).read_text(encoding="utf-8").strip() if args.comment else ""
+        if args.comment and not comment:
+            parser.error(f"{args.comment} is empty")
+        set_verdict(args.issue, args.verdict, args.close, comment)
+    elif args.issue or args.verdict or args.close or args.comment:
         parser.error("--issue and --verdict go together")
     else:
         create_all()

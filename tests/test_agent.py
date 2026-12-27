@@ -297,7 +297,7 @@ class LabelsTest(unittest.TestCase):
             calls.append((method, path, data))
             if path.startswith("/pulls"):
                 return [{"number": 9, "body": body, "head": {"ref": ref}} for body, ref in pulls]
-            issue = {"number": 5, "title": "T", "labels": [{"name": name} for name in issue_labels]}
+            issue = {"number": 5, "title": "T", "html_url": "", "labels": [{"name": name} for name in issue_labels]}
             return [issue] if "?" in path else issue
 
         with mock.patch("github.api", api), mock.patch("sys.argv", ["labels", *argv]), contextlib.redirect_stdout(output):
@@ -323,6 +323,23 @@ class LabelsTest(unittest.TestCase):
                     output, calls = self.run_labels(*argv, pulls=[(body, ref)])
                     self.assertEqual("open pull request: #9" in output, shown)
                     self.assertEqual({method for method, _, _ in calls}, {"GET"})
+
+    def test_comment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder, "plan.md")
+            command = ("--issue", "5", "--verdict", "feature-request", "--comment", str(plan))
+            for text in (None, " \n"):  # missing or empty: change nothing at all
+                if text:
+                    plan.write_text(text)
+                with self.subTest(text), contextlib.redirect_stderr(io.StringIO()), \
+                        mock.patch("labels.set_verdict") as changed_issue:
+                    with self.assertRaises((SystemExit, OSError)):
+                        self.run_labels(*command)
+                    changed_issue.assert_not_called()
+            plan.write_text("## Plan\n")
+            _, calls = self.run_labels(*command)
+        self.assertEqual([call[0] for call in calls[-2:]], ["PUT", "POST"])
+        self.assertEqual(calls[-1][1:], ("/issues/5/comments", {"body": "## Plan"}))
 
     def test_read_only_options_refuse_changes(self):
         for option in (["--pulls", "5"], ["--unchecked"]):
