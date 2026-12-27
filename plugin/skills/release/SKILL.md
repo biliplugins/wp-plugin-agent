@@ -20,7 +20,7 @@ Version (may be empty): $ARGUMENTS
 ## 1. Get the latest code
 
 1. `git status --porcelain --untracked-files=no` must be empty. If not, list the files and stop. Don't stash or discard anything.
-2. Switch to the default branch, and run `git pull --ff-only` and `git fetch --tags origin`. If one fails, show the error and stop.
+2. **Always start from the repo's default branch,** whichever branch is checked out now. Get its name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`: it isn't always `main`. If another branch is checked out, switch, and tell the user which one you left. Then run `git pull --ff-only` and `git fetch --tags origin`. If one fails, show the error and stop. The next command also stops if this isn't the default branch as it is on GitHub: never work around that.
 
 ## 2. Version and pull requests
 

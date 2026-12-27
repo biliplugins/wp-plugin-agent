@@ -3,7 +3,7 @@
   run.sh changes --config .github/wp-plugin-agent.yml [--version 1.3.0]
 
 Lists the pull requests merged with the next version's milestone. If there are none, lists the ones merged since
-the last release. Run it on the latest default branch, with tags.
+the last release. Stops unless this is the default branch, the same as on GitHub.
 """
 import argparse
 import os
@@ -17,6 +17,17 @@ import github
 import release
 import versions
 from patch import git
+
+
+def check_branch():
+    """A release always starts from the default branch, exactly as it is on GitHub."""
+    default = os.environ["BASE_BRANCH"]
+    current = git(".", "branch", "--show-current").decode().strip()
+    if current != default:
+        raise release.ReleaseError(f"This is the branch “{current}”. A release starts from the default branch, “{default}”.")
+    if git(".", "rev-parse", "HEAD") != git(".", "rev-parse", f"origin/{default}"):
+        raise release.ReleaseError(f"“{default}” is not the same here as on GitHub. Pull the latest code, and push or move your "
+                                   "own commits first.")
 
 
 def number(version):
@@ -77,6 +88,7 @@ def main():
     config = config_file.load(args.config)
     main_file = config["plugin"]["main_file"]
     try:
+        check_branch()
         stated = {}
         for path in git(".", "ls-files", "-z").decode().split("\0")[:-1]:
             if not path.startswith(("vendor/", "node_modules/")) and Path(path).is_file():

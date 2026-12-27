@@ -53,6 +53,7 @@ class ChangesTest(unittest.TestCase):
         self.git("commit", "-q", "-m", "start")
         self.git("tag", "v1.2.3")
         self.git("commit", "-q", "--allow-empty", "-m", "more")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         self.milestones, self.in_milestone = [], []
         self.since = [pull(1, "Fix crash"), pull(2, "Add export")]
 
@@ -76,6 +77,19 @@ class ChangesTest(unittest.TestCase):
                 contextlib.chdir(self.repo), contextlib.redirect_stdout(io.StringIO()) as printed:
             changes.main()
         return printed.getvalue()
+
+    def test_only_from_the_default_branch_on_github(self):
+        def refused(reason):
+            with self.assertRaises(SystemExit) as error:
+                self.run_main()
+            self.assertIn(reason, str(error.exception))
+
+        self.git("checkout", "-q", "-b", "fix/1-x")
+        refused("This is the branch “fix/1-x”")
+        self.git("checkout", "-q", "main")
+        self.run_main()
+        self.git("commit", "-q", "--allow-empty", "-m", "not pushed")
+        refused("not the same here as on GitHub")
 
     def test_milestone_first(self):
         self.milestones = [milestone(7, "V1.3.0", still_open=2)]

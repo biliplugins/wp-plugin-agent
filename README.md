@@ -183,11 +183,12 @@ While it measures, it adds a second copy of your plugin and a small file in `mu-
 /wp-plugin-agent:release 1.3.0
 ```
 
-1. **It finds what is new.** It looks for the milestone of the next version, such as `v1.3.0` or `1.3.0`, and takes the pull requests merged with it. If there are none, it takes all pull requests merged since your last release.
-2. **It checks the version.** Without one, it suggests the next open milestone. It refuses a version that isn't higher than the current one, and asks if you skip one.
-3. **It writes the changelog** in the style of your older entries, and leaves out what users don't notice. You approve or change it. It also asks about "Tested up to".
-4. **It creates a branch** named after the version, such as `release/1.3.0`.
-5. **It updates the files:** the version in the main file, the constant and `Stable tag:`, and the changelog in `readme.txt`. If `README.md` repeats any of these, it is updated too. Then it shows the diff.
+1. **It starts from your default branch,** as it is on GitHub, whichever branch you are on. It stops if you have uncommitted changes, or commits that aren't pushed.
+2. **It finds what is new.** It looks for the milestone of the next version, such as `v1.3.0` or `1.3.0`, and takes the pull requests merged with it. If there are none, it takes all pull requests merged since your last release.
+3. **It checks the version.** Without one, it suggests the next open milestone. It refuses a version that isn't higher than the current one, and asks if you skip one.
+4. **It writes the changelog** in the style of your older entries, and leaves out what users don't notice. You approve or change it. It also asks about "Tested up to".
+5. **It creates a branch** named after the version, such as `release/1.3.0`.
+6. **It updates the files:** the version in the main file, the constant and `Stable tag:`, and the changelog in `readme.txt`. If `README.md` repeats any of these, it is updated too. Then it shows the diff.
 
 It never commits, tags or publishes. Run `/wp-plugin-agent:pr` to open a pull request for that branch, and merge it. `release` also gives you the command to create the GitHub release after that, and tells you what to do for wordpress.org.
 
