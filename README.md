@@ -84,7 +84,7 @@ A typical order is `triage` → `debug` → `fix` → `review` → `test` → me
 It needs a local WordPress site that runs the code in your repo, for example one in [Local](https://localwp.com/) with the plugin's folder linked to the repo. The first time, it lists your local sites and asks which one to use. It remembers your answer in `.wp-agent/site.md`: to change it, name another site or delete that file. You can also go on without a site. It then reads the code and runs single functions with stand-ins.
 
 1. It reproduces the problem with its own test data, and deletes that data afterwards. It never tests on a live site.
-2. It tells you if it is a genuine bug, the cause, and the steps to see it yourself.
+2. It tells you if it is a genuine bug, the cause, and the steps to see it yourself. It covers only the problem you reported, not other things it notices.
 3. It proposes three fixes: good, better and best, and recommends one.
 4. You pick one, or none. It applies the fix on a new branch and runs the test again. It never commits or pushes.
 

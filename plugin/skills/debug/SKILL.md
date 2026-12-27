@@ -18,6 +18,7 @@ Debug this problem on the latest default branch: **$ARGUMENTS**
 
 ## Rules
 
+- **Only the reported problem.** Investigate, report and fix that and nothing else. If you come across another bug, risk, bad code or possible improvement, don't mention it anywhere, not even as a note. Mention other code only if it causes the reported problem.
 - Steps 1 to 6 change no plugin code. A fix is applied only in step 7, on its own branch, after the user picks it. Never commit, stage or push.
 - Only use a local site: its address is `localhost`, `127.0.0.1`, or ends in `.local`, `.test` or `.localhost`. Never test on a live site.
 - Only touch data you create for the test. Mark it with the meta key `_wp_agent_test` and delete it at the end. Ask before you change a setting, or run an action that affects data you didn't create, and restore it afterwards.
@@ -66,7 +67,7 @@ Delete the test data, and check that none is left. Restore what you changed. `gi
 5. **Fixes**, for a genuine bug only:
    - **Good:** the smallest change that fixes what the user sees.
    - **Better:** fixes the cause in the right place, still small.
-   - **Best:** also covers related cases, still as simple as possible.
+   - **Best:** covers every way the reported problem can happen, still as simple as possible.
 
    For each, give a short diff, the existing WordPress or plugin functions it reuses, and the risk. Add a new function only when none fits. If two options would be the same, say so instead of inventing one.
 6. **Recommendation:** one option, and why, in one sentence.
