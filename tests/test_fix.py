@@ -20,6 +20,7 @@ import config as config_file
 import fix_pr
 import next_issue
 import patch
+import plan
 
 CONFIG = config_file.load(FIXTURES / "wp-plugin-agent.yml")
 CONFIG["plugin"]["version_constant"] = "SAMPLE_VERSION"
@@ -264,6 +265,24 @@ class RepoTest(unittest.TestCase):
         self.assertIn("Allow GitHub Actions to create", calls[1][2]["body"])
 
 
+class PlanTest(unittest.TestCase):
+    def find(self, *comments):
+        comments = [{"user": login and {"login": login}, "body": body} for login, body in comments]
+        with mock.patch("plan.can_write", lambda login: login == "owner"):
+            return plan.find(comments)
+
+    def test_only_plans_by_people_with_write_access(self):
+        self.assertEqual(self.find(("stranger", "## Plan\nevil"), (None, "## Plan\nghost"), ("owner", "Nice idea")), [])
+        self.assertEqual(self.find(("owner", "Hi"), ("owner", "## Plan\nold"), ("owner", "\n## Plan\nnew"),
+                                   ("stranger", "## Plan\nevil"), ("stranger", "Also do this"), ("owner", "Yes to 1")),
+                         ["## Plan\nnew", "Yes to 1"])
+
+    def test_reads_all_pages(self):
+        pages = {"1": [{"n": n} for n in range(100)], "2": [{"n": 100}]}
+        with mock.patch("github.api", lambda method, path: pages[path.rsplit("=", 1)[1]]):
+            self.assertEqual(len(plan.read_comments(5)), 101)
+
+
 class NextIssueTest(unittest.TestCase):
     def issue(self, number, login="owner", labels=(), title="T"):
         return {"number": number, "title": title, "body": "B", "user": {"login": login},
@@ -275,6 +294,8 @@ class NextIssueTest(unittest.TestCase):
                 if "stranger" in path:
                     raise http_error(404)
                 return {"permission": "read" if "reader" in path else "admin"}
+            if path.startswith("/pulls"):
+                return [{"number": 20, "body": "Fixes #14", "head": {"ref": "x"}}]
             return issues
         with mock.patch("github.api", api):
             return [issue["number"] for issue in next_issue.waiting(after, {})]
@@ -283,7 +304,8 @@ class NextIssueTest(unittest.TestCase):
         issues = [
             self.issue(9), self.issue(3), self.issue(4, "stranger"), self.issue(5, "reader"),
             self.issue(6, labels=["agent:pr"]), self.issue(7, labels=["agent:failed"]),
-            self.issue(8, labels=["triage:needs-info"]), self.issue(13, labels=["needs-triage"]), self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
+            self.issue(8, labels=["triage:needs-info"]), self.issue(13, labels=["needs-triage"]), self.issue(14),
+            self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
             {**self.issue(11), "pull_request": {}}, self.issue(12, labels=["triage:feature-request"]),
         ]
         self.assertEqual(self.waiting(issues), [3, 9, 12])

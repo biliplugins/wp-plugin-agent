@@ -13,7 +13,7 @@ from pathlib import Path
 import authorize
 import github
 from issue import SECURITY_TITLE
-from labels import UNCHECKED
+from labels import UNCHECKED, open_pulls
 
 SKIP = {UNCHECKED, "agent:pr", "agent:failed", "triage:needs-info", "triage:not-a-bug"}
 WAIT = 60 * 60  # seconds between checks
@@ -21,10 +21,10 @@ WAIT = 60 * 60  # seconds between checks
 
 def waiting(after, trusted):
     """Open issues to work on, oldest first. `trusted` remembers {login: has write access}."""
-    found = []
+    found, pulls = [], open_pulls()
     for issue in sorted(github.issues("open"), key=lambda issue: issue["number"]):
         author = issue["user"]["login"]
-        if issue["number"] <= after or SKIP & {label["name"] for label in issue["labels"]}:
+        if issue["number"] <= after or issue["number"] in pulls or SKIP & {label["name"] for label in issue["labels"]}:
             continue
         if issue["title"] == SECURITY_TITLE:  # a public pull request would reveal it
             continue

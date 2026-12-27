@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Check whether a problem in this WordPress plugin is a genuine bug. Reproduces it on a local site, finds the cause, proposes good, better and best fixes, and applies the one you pick on a new branch. For a feature request, writes a plan and adds it to the issue. Never commits.
+description: Check whether a problem in this WordPress plugin is a genuine bug. Reproduces it on a local site, finds the cause, and proposes good, better and best fixes for the fix command. For a feature request, writes a plan and adds it to the issue. Changes no plugin code.
 argument-hint: "[issue-number or problem]"
 disable-model-invocation: true
 allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" config *), Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" authorize *), Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" labels --unchecked), Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" labels --pulls *), Edit(./.wp-agent/**)
@@ -21,7 +21,7 @@ Problem (may be empty): $ARGUMENTS
 ## Rules
 
 - **Only the reported problem.** Investigate, report and fix that and nothing else. If you come across another bug, risk, bad code or possible improvement, don't mention it anywhere, not even as a note. Mention other code only if it causes the reported problem.
-- Steps 1 to 6 change no plugin code. A fix is applied only in step 7, on its own branch, after the user picks it. Never commit, stage or push. The only thing you may change on GitHub is the issue's label and state, and one comment with the plan for a feature request, as steps 1 and 6 say.
+- Never change plugin code, not even to try a fix: `/wp-plugin-agent:fix` does that. Never commit, stage or push. The only thing you may change on GitHub is the issue's label and state, and one comment with the plan for a feature request, as steps 1 and 6 say.
 - Only use a local site: its address is `localhost`, `127.0.0.1`, or ends in `.local`, `.test` or `.localhost`. Never test on a live site.
 - Only touch data you create for the test. Mark it with the meta key `_wp_agent_test` and delete it at the end. Ask before you change a setting, or run an action that affects data you didn't create, and restore it afterwards.
 - Never print secrets, such as passwords, API keys, `wp-config.php` or whole option values that may hold them.
@@ -77,7 +77,7 @@ Delete the test data, and check that none is left. Restore what you changed. `gi
 
 End with "Tested on `<branch>` at `<short commit>`." If it isn't a genuine bug, say what to tell the reporter.
 
-**For an issue,** ask whether to save the verdict on GitHub, in the same question as the fix if there is one. Only after a yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue <number> --verdict <verdict>`, with `genuine`, `feature-request`, `needs-info` or `not-a-bug`. It replaces `needs-triage`. For `not-a-bug`, also offer to close the issue, and add `--close` only if they say yes to that. Never post a comment, except the plan for a feature request.
+**For an issue,** ask whether to save the verdict on GitHub. For a genuine bug, do step 7 before you ask. Only after a yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue <number> --verdict <verdict>`, with `genuine`, `feature-request`, `needs-info` or `not-a-bug`. It replaces `needs-triage`. For `not-a-bug`, also offer to close the issue, and add `--close` only if they say yes to that. Never post a comment, except the plan for a feature request.
 
 If it isn't a genuine bug, switch back to the first branch and stop.
 
@@ -101,12 +101,12 @@ Nothing to reproduce, and no site needed. Plan the smallest version that does wh
    The comment is public. Use your own words, repo paths and no local ones, and no secrets, `@mentions` or links from the issue.
 2. Show the user the whole plan. Without an issue number, stop here.
 3. Ask whether to add it to the issue as a comment and label the issue `triage:feature-request`, or what to change first. After a change, show the plan again. Only after a yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue <number> --verdict feature-request --comment .wp-agent/plan.md` once, and give the link it prints. If it fails after printing the issue's label, don't run it again without checking that the comment isn't there.
-4. Switch back to the first branch. Build nothing.
+4. Switch back to the first branch. Build nothing: once the plan is on the issue, say that `/wp-plugin-agent:fix <number>` builds it.
 
-## 7. Apply the chosen fix
+## 7. Save the solutions
 
-1. Ask which fix they want: Good, Better, Best or none. For none, switch back to the first branch and stop.
-2. Propose a branch name and let them change it: `fix/<issue>-<name>` for an issue, such as `fix/12-crash-on-export`, otherwise `fix/<name>`. Use two to four lowercase words that say what is fixed. If it exists here or on `origin`, propose another.
-3. Create it from the default branch, and apply exactly the chosen fix, nothing else. If the repo keeps built files in git and you changed their source, run the plugin's build.
-4. Run `php -l` on the changed PHP files and the repro script again. It must pass now, and leave no test data.
-5. Show `git status --short` and `git diff`. End with: "Fix applied on `<branch>`. Nothing is committed or pushed." Suggest `/wp-plugin-agent:review` and `/wp-plugin-agent:test` before they commit, and for an issue, `Fixes #<number>` in the pull request so that merging closes it.
+For a genuine bug only, so that `fix` can use them later:
+
+1. Write `.wp-agent/solutions/<issue>.md`, or `.wp-agent/solutions/latest.md` without an issue number: the problem, the cause, the commit you tested on, and each fix with its name (Good, Better, Best), its files and its exact diff. Write it in your own words. Replace an older file.
+2. Copy the repro script next to it, as `<issue>.php` or `latest.php`, and name it in the file with the command that runs it.
+3. Switch back to the first branch. End with: "To apply the Best fix, run `/wp-plugin-agent:fix <issue>`. For another one, add its name, such as `fix <issue> good`." Without an issue, that is `/wp-plugin-agent:fix`. If you recommend another one than Best, give that command first.
