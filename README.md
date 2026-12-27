@@ -47,7 +47,7 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 
 **5. Follow the "Next steps"** that setup shows at the end. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
 
-**6. Try your first command,** with the number of an open issue. It changes nothing:
+**6. Try your first command,** with the number of an open issue, or a problem in your own words. It changes no code until you pick a fix:
 
 ```text
 /wp-plugin-agent:debug 12
@@ -59,7 +59,7 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 |---|---|
 | `/wp-plugin-agent:setup` | Prepares a plugin's repo, as described above |
 | `/wp-plugin-agent:triage` | Checks new wordpress.org support topics against your code, and creates GitHub issues after you approve |
-| `/wp-plugin-agent:debug 12` | Checks if issue 12 is a real bug. It can only read files |
+| `/wp-plugin-agent:debug 12` | Checks if issue 12 is a real bug on your local site, finds the cause, and applies the fix you pick on a new branch. [More](#debug-a-problem) |
 | `/wp-plugin-agent:fix 12` | Resolves issue 12 with the smallest change, shows you the diff, and opens a pull request after you approve |
 | `/wp-plugin-agent:review` | Checks that your current change is minimal and easy to review. Add a number to check a pull request |
 | `/wp-plugin-agent:test` | Runs the checks your plugin already has, and lists what to test by hand |
@@ -72,7 +72,23 @@ A typical order is `triage` → `debug` → `fix` → `review` → `test` → me
 
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. Merging the pull request closes the issue.
 - **Support topics** are skipped if any issue, open or closed, contains their link. To triage one again, delete that issue. Topics older than 7 days are ignored, so old ones don't flood you on the first run.
-- **While you use `fix`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
+- **While you use `fix` or `debug`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
+
+### Debug a problem
+
+```text
+/wp-plugin-agent:debug 12
+/wp-plugin-agent:debug The export page crashes when a form has no entries
+```
+
+It needs a local WordPress site that runs the code in your repo, for example one in [Local](https://localwp.com/) with the plugin's folder linked to the repo. The first time, it lists your local sites and asks which one to use. It remembers your answer in `.wp-agent/site.md`: to change it, name another site or delete that file. You can also go on without a site. It then reads the code and runs single functions with stand-ins.
+
+1. It reproduces the problem with its own test data, and deletes that data afterwards. It never tests on a live site.
+2. It tells you if it is a genuine bug, the cause, and the steps to see it yourself.
+3. It proposes three fixes: good, better and best, and recommends one.
+4. You pick one, or none. It applies the fix on a new branch and runs the test again. It never commits or pushes.
+
+To get a pull request in one step instead, use `/wp-plugin-agent:fix 12`.
 
 ### Work on new issues automatically
 
@@ -135,7 +151,7 @@ Anyone can write in a support forum or open an issue in a public repo, so their 
 - **A hostile report can still mislead the model** into a wrong verdict or a bad fix. Read the issue before you approve it, and review every line of the pull request.
 - **Security reports need care.** When triage flags one, the issue has a neutral title and no analysis. Unless the verdict is genuine, it isn't assigned to you, so look for "Possible security report" in open issues. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
 - **`watch` starts without asking you.** Your review of the pull request is then the only check on the code.
-- **`fix` has a shell,** and the hook only sees its edit tools, so check what it asks to run. The rules are checked again before the pull request is opened.
+- **`fix` and `debug` have a shell,** and the hook only sees its edit tools, so check what they ask to run. The rules are checked again before the pull request is opened.
 
 ## Development
 
