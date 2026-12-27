@@ -38,7 +38,7 @@ if [ "$name" != guard ]; then  # the hook runs on every edit, so keep it fast
     [ -n "${BASE_BRANCH:-}" ] || BASE_BRANCH=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name 2>/dev/null || true)
     export GITHUB_TOKEN GITHUB_REPOSITORY BASE_BRANCH
   fi
-  case "$name" in clone|diff|config|check) ;; *)
+  case "$name" in clone|diff|config|check|measure) ;; *)
     if [ -z "${GITHUB_REPOSITORY:-}" ]; then
       echo "Can't tell which GitHub repo this is. Install the GitHub CLI and run: gh auth login" >&2
       exit 1

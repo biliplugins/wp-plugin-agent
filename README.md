@@ -68,7 +68,7 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 | `/wp-plugin-agent:debug 12` | Checks if issue 12 is a real bug on your local site, finds the cause, and proposes three fixes. For a feature request, it writes a plan. [More](#debug-a-problem) |
 | `/wp-plugin-agent:fix 12` | Applies the Best fix from `debug`, or builds the plan on the issue, on a new branch. [More](#fix-an-issue) |
 | `/wp-plugin-agent:review` | Reviews what your current branch changed, with a pass or fail for eight checks. Add a branch or a pull request number to review that instead. [More](#review-a-change) |
-| `/wp-plugin-agent:test` | Runs the checks your plugin already has, and lists what to test by hand |
+| `/wp-plugin-agent:test` | Tests your current branch on your local site, with a pass or fail for twelve checks. [More](#test-a-change) |
 | `/wp-plugin-agent:pr` | Commits the change, pushes the branch and opens a pull request linked to the issue, after you approve |
 | `/wp-plugin-agent:watch` | Turns each new issue into a pull request [by itself](#work-on-new-issues-automatically) |
 | `/wp-plugin-agent:release` | Shows the next version and changelog, and releases after you approve |
@@ -78,7 +78,7 @@ Each one asks before it changes anything on GitHub, except that `watch` opens pu
 The order is `get-support` → `debug` → `fix` → `review` → `test` → `pr`. After you merge the pull request, `release` comes last.
 
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`. Merging the pull request closes the issue.
-- **While you use `fix` or `debug`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
+- **While you use `debug`, `fix` or `test`,** a hook blocks edits to workflows, dependencies and version numbers. It stays on until you run `/clear` or `/resume`, or exit.
 
 ### Get support topics
 
@@ -149,6 +149,32 @@ It compares the branch, or pull request 34, with your default branch and only ju
 8. Whether other plugins can extend it
 
 Each finding is ranked: must fix, should fix, or nice to have. A table at the end shows which checks passed and why the others failed. It changes nothing: tell it which findings to fix, then review again.
+
+### Test a change
+
+```text
+/wp-plugin-agent:test
+/wp-plugin-agent:test fix/12-crash-on-export
+```
+
+It runs your plugin with and without the change on the same local site as `debug`, and compares the two. So a problem that was there before doesn't count against your branch. It checks:
+
+1. Fatal errors
+2. PHP warnings and notices
+3. PHP versions, from your plugin's `Requires PHP` to the newest one on your computer
+4. XSS
+5. Slow database queries
+6. CPU time
+7. Memory
+8. Code that can block a small, busy server
+9. Existing features that use the changed code
+10. The fix or feature itself: for a bug, the test must fail before the change and pass after it
+11. Repeated queries and remote calls
+12. Endless loops
+
+You get the problems with file and line, steps to try by hand, and a table that shows which checks passed and why the others failed. It changes no plugin code.
+
+While it measures, it adds a second copy of your plugin and a small file in `mu-plugins` to the site, and removes both at the end. It creates its own test data and deletes it.
 
 ### Work on new issues automatically
 
