@@ -30,9 +30,9 @@ Run each `run.sh` command from the repo's root, exactly as written and on its ow
 6. Run these in order:
    - `"${CLAUDE_PLUGIN_ROOT}/run.sh" diff`
    - `"${CLAUDE_PLUGIN_ROOT}/run.sh" clone check`
-   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" check --lint-only --config .github/wp-agent.yml --repo .wp-agent/check --patch .wp-agent/fix.patch --out .wp-agent/checks.json`
+   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" check --lint-only --config .github/wp-plugin-agent.yml --repo .wp-agent/check --patch .wp-agent/fix.patch --out .wp-agent/checks.json`
    - `"${CLAUDE_PLUGIN_ROOT}/run.sh" clone pr`
-   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" fix_pr --unattended --config .github/wp-agent.yml --repo .wp-agent/pr --issue N --answer .wp-agent/answer.json --patch .wp-agent/fix.patch --checks .wp-agent/checks.json`
+   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" fix_pr --unattended --config .github/wp-plugin-agent.yml --repo .wp-agent/pr --issue N --answer .wp-agent/answer.json --patch .wp-agent/fix.patch --checks .wp-agent/checks.json`
 7. Tell the user the issue number and the pull request link in one line, or why there is none. The last command already told the issue, and labeled it so that it isn't picked up again.
 8. Go back to step 3 with the same `AFTER`.
 

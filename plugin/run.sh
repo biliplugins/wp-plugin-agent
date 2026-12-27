@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the shared scripts on your computer, from the root of a WordPress plugin's repo.
-#   run.sh <script> [arguments]   e.g. run.sh detect --config .github/wp-agent.yml ...
+#   run.sh <script> [arguments]   e.g. run.sh detect --config .github/wp-plugin-agent.yml ...
 #   run.sh clone <name>           fresh clone of origin in .wp-agent/<name>
 #   run.sh diff                   what changed in .wp-agent/work, as .wp-agent/fix.patch
 set -euo pipefail

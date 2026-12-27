@@ -2,7 +2,7 @@
 
 Preview it locally, inside a clone of the plugin (changes nothing):
     GITHUB_REPOSITORY=owner/repo BASE_BRANCH=main \\
-        python scripts/release.py --config .github/wp-agent.yml --repo . --dry-run
+        python scripts/release.py --config .github/wp-plugin-agent.yml --repo . --dry-run
 """
 import argparse
 import difflib

@@ -27,7 +27,7 @@ class GuardTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.repo.parent)
         shutil.copytree(FIXTURES / "plugin", self.repo)
         (self.repo / ".github").mkdir()
-        shutil.copy(FIXTURES / "wp-agent.yml", self.repo / ".github")
+        shutil.copy(FIXTURES / "wp-plugin-agent.yml", self.repo / ".github")
         (self.repo / "readme.txt").write_text("Stable tag: 1.2.3\nHello\n")
 
     def run_guard(self, path, **tool_input):
@@ -50,13 +50,13 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.edit("sample-forms.php", "1.2.3", "1.2.4"), 2)
         self.assertEqual(self.edit("readme.txt", "1.2.3", "9", replace_all=True), 2)
         self.assertEqual(self.run_guard(self.repo / "sample-forms.php", content="<?php"), 2)
-        for path in (".github/workflows/x.yml", "includes/../.github/x.yml", ".github/wp-agent.yml", "composer.json"):
+        for path in (".github/workflows/x.yml", "includes/../.github/x.yml", ".github/wp-plugin-agent.yml", "composer.json"):
             self.assertEqual(self.run_guard(self.repo / path, content="x"), 2, path)
         (self.repo / "link").symlink_to(self.repo / ".github")
         self.assertEqual(self.run_guard(self.repo / "link/x.yml", content="x"), 2)
 
     def test_blocks_when_it_cannot_check(self):
-        (self.repo / ".github/wp-agent.yml").unlink()
+        (self.repo / ".github/wp-plugin-agent.yml").unlink()
         self.assertEqual(self.edit("readme.txt", "Hello", "Bye"), 2)
 
 
@@ -109,12 +109,12 @@ class WatchGuardTest(unittest.TestCase):
 
 class FilesTest(unittest.TestCase):
     def test_example_config_is_valid(self):
-        config_file.load(ROOT / "examples" / "wp-agent.yml")
+        config_file.load(ROOT / "examples" / "wp-plugin-agent.yml")
 
     def test_setup_config_is_valid(self):
         text = (PLUGIN / "skills" / "setup" / "SKILL.md").read_text()
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "wp-agent.yml"
+            path = Path(folder) / "wp-plugin-agent.yml"
             path.write_text(re.search(r"```yaml\n(.*?)```", text, re.S)[1])
             config_file.load(path)
 

@@ -21,7 +21,7 @@ import fix_pr
 import next_issue
 import patch
 
-CONFIG = config_file.load(FIXTURES / "wp-agent.yml")
+CONFIG = config_file.load(FIXTURES / "wp-plugin-agent.yml")
 CONFIG["plugin"]["version_constant"] = "SAMPLE_VERSION"
 ANSWER = {"type": "fix", "fixed": True, "title": "Fix crash on export", "root_cause": "count() gets a string.",
           "fix": "Cast to an array.", "how_to_test": "1. Export\n2. See no error", "risk": "Low", "problem": ""}
@@ -64,7 +64,7 @@ class AuthorizeTest(unittest.TestCase):
             source, output = Path(folder, "event.json"), Path(folder, "out")
             source.write_text(json.dumps(event()))
             output.touch()
-            argv = ["authorize.py", "--config", str(FIXTURES / "wp-agent.yml"), "--event", str(source)]
+            argv = ["authorize.py", "--config", str(FIXTURES / "wp-plugin-agent.yml"), "--event", str(source)]
             with mock.patch.object(sys, "argv", argv), mock.patch.dict("os.environ", GITHUB_OUTPUT=str(output)), \
                     mock.patch("github.api", return_value={"permission": permission}), \
                     contextlib.redirect_stdout(io.StringIO()):
@@ -142,7 +142,7 @@ class RepoTest(unittest.TestCase):
             "workflow": lambda: self.edit(".github/workflows/ci.yml", "push", "issues"),
             "new workflow": lambda: self.write(".github/workflows/x.yml", "on: push"),
             "delete workflow": lambda: (self.repo / ".github/workflows/ci.yml").unlink(),
-            "agent config": lambda: self.write(".github/wp-agent.yml", "x: 1"),
+            "agent config": lambda: self.write(".github/wp-plugin-agent.yml", "x: 1"),
             "claude settings": lambda: self.write("sub/.claude/settings.json", "{}"),
             "agent notes": lambda: self.write("Claude.md", "x"),
             "dependency": lambda: self.edit("composer.json", "true", "false"),
@@ -196,7 +196,7 @@ class RepoTest(unittest.TestCase):
                 raise pulls
             return {"html_url": "url"}
 
-        argv = ["fix_pr.py", "--config", str(FIXTURES / "wp-agent.yml"), "--repo", str(self.repo), "--issue", "5",
+        argv = ["fix_pr.py", "--config", str(FIXTURES / "wp-plugin-agent.yml"), "--repo", str(self.repo), "--issue", "5",
                 "--answer", str(self.folder / "answer.json"), "--patch", str(self.patch),
                 "--checks", str(self.folder / "checks.json"), *extra]
         env = {"GITHUB_ACTIONS": "true", "GITHUB_RUN_ID": "9", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": "o/r", "BASE_BRANCH": "main"}

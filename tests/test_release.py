@@ -19,7 +19,7 @@ import announce
 import config as config_file
 import release
 
-CONFIG = config_file.load(FIXTURES / "wp-agent.yml")
+CONFIG = config_file.load(FIXTURES / "wp-plugin-agent.yml")
 README = "=== Sample ===\nStable tag: 1.2.3\n\n== Changelog ==\n\n= 1.2.3 =\n* Old entry\n"
 
 

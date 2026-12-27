@@ -40,7 +40,7 @@ Both use the same scripts, config file and labels.
 
 This is for GitHub Actions. To use only Claude Code, [install the plugin](#install-as-claude-code-plugin) and skip this section.
 
-1. Copy [examples/wp-agent.yml](examples/wp-agent.yml) to `.github/wp-agent.yml` and change the values under `plugin` and `notify`. Delete `version_constant` if your plugin doesn't have one.
+1. Copy [examples/wp-plugin-agent.yml](examples/wp-plugin-agent.yml) to `.github/wp-plugin-agent.yml` and change the values under `plugin` and `notify`. Delete `version_constant` if your plugin doesn't have one.
 2. Copy [examples/caller-workflow.yml](examples/caller-workflow.yml) to `.github/workflows/wp-agent.yml`.
 3. Add the [secrets](#secrets) under **Settings → Secrets and variables → Actions**.
 4. Under **Settings → Actions → General**, turn on **Allow GitHub Actions to create and approve pull requests**.
@@ -63,7 +63,7 @@ Add only the ones for the parts you use.
 
 ### Settings
 
-[examples/wp-agent.yml](examples/wp-agent.yml) shows every setting. Only `plugin.slug`, `plugin.main_file` and `notify.assignee` are required. The assignee must have access to the repo.
+[examples/wp-plugin-agent.yml](examples/wp-plugin-agent.yml) shows every setting. Only `plugin.slug`, `plugin.main_file` and `notify.assignee` are required. The assignee must have access to the repo.
 
 To triage with Claude, set `provider: anthropic` and a `model`, and put an Anthropic API key in `TRIAGE_API_KEY`. For OpenRouter or another OpenAI-compatible service, change `base_url` and `model`.
 

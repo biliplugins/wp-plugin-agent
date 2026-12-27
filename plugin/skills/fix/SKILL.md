@@ -26,9 +26,9 @@ Run each `run.sh` command from the repo's root, exactly as written and on its ow
 4. **Make the patch.** Run `git add --intent-to-add .` and then `git diff --binary HEAD > .wp-agent/fix.patch`.
 5. **Check it in fresh clones**, as the GitHub workflow does:
    - `"${CLAUDE_PLUGIN_ROOT}/run.sh" clone check`
-   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" check --config .github/wp-agent.yml --repo .wp-agent/check --patch .wp-agent/fix.patch --out .wp-agent/checks.json`
+   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" check --config .github/wp-plugin-agent.yml --repo .wp-agent/check --patch .wp-agent/fix.patch --out .wp-agent/checks.json`
    - `"${CLAUDE_PLUGIN_ROOT}/run.sh" clone preview`
-   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" fix_pr --dry-run --config .github/wp-agent.yml --repo .wp-agent/preview --issue <number> --answer .wp-agent/answer.json --patch .wp-agent/fix.patch --checks .wp-agent/checks.json`
+   - `"${CLAUDE_PLUGIN_ROOT}/run.sh" fix_pr --dry-run --config .github/wp-plugin-agent.yml --repo .wp-agent/preview --issue <number> --answer .wp-agent/answer.json --patch .wp-agent/fix.patch --checks .wp-agent/checks.json`
 6. **Show** the user the full diff, the check results and the pull request text. If the issue is about a security problem, warn that a pull request in a public repo reveals it before users can update.
 7. **Ask** whether to push the branch and open the pull request. Only after a clear yes, run `clone pr`, then the last command from step 5 with `--repo .wp-agent/pr` and without `--dry-run`.
 8. Give the link. Tell the user that the change is also still in their working tree, uncommitted.

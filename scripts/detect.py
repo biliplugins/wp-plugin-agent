@@ -1,7 +1,7 @@
 """Find forum topics that have no GitHub issue yet. Never writes to GitHub.
 
 Try it locally:
-    python scripts/detect.py --config wp-agent.yml --out topics.json --dry-run
+    python scripts/detect.py --config wp-plugin-agent.yml --out topics.json --dry-run
 """
 import argparse
 import json

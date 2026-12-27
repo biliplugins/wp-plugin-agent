@@ -1,7 +1,7 @@
 """Create one labeled GitHub issue per triaged topic. No model involved.
 
 Try it locally:
-    python scripts/issue.py --config wp-agent.yml --results results.json --dry-run
+    python scripts/issue.py --config wp-plugin-agent.yml --results results.json --dry-run
 """
 import argparse
 import json

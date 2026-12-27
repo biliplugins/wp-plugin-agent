@@ -4,7 +4,7 @@ The model gets one prompt and no tools, so all it can do is answer. Its answer
 is checked strictly: anything unexpected becomes needs_info, never genuine.
 
 Try it locally without a key:
-    python scripts/triage.py --config wp-agent.yml --code my-plugin/ \\
+    python scripts/triage.py --config wp-plugin-agent.yml --code my-plugin/ \\
         --topics topics.json --out results.json --replies replies/
 """
 import argparse

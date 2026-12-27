@@ -39,7 +39,7 @@ def problem(call, root):
         return None
     if is_forbidden(relative.as_posix()):
         return f"{relative} is protected: a fix must not change dotfiles, workflows, vendor code or dependency lists."
-    config = config_file.load(root / ".github" / "wp-agent.yml")
+    config = config_file.load(root / ".github" / "wp-plugin-agent.yml")
     before = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     after = text_after(tool_input, before)
     if versions.stated(before, relative.as_posix(), config) != versions.stated(after, relative.as_posix(), config):

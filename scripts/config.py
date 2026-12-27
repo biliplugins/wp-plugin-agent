@@ -1,4 +1,4 @@
-"""Load and validate a plugin's .github/wp-agent.yml. Run this file with a path to check one."""
+"""Load and validate a plugin's .github/wp-plugin-agent.yml. Run this file with a path to check one."""
 import copy
 import re
 import sys
@@ -37,7 +37,7 @@ def load(path):
     try:
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ConfigError(f"{path} not found") from None
+        raise ConfigError(f"{path} not found. In Claude Code, run /wp-plugin-agent:setup to create it.") from None
     except yaml.YAMLError as error:
         raise ConfigError(f"{path} is not valid YAML: {error}") from None
     config = _merge(raw)

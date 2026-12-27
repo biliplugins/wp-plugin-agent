@@ -20,7 +20,7 @@ import labels
 import triage
 from sources import wporg
 
-CONFIG = config_file.load(FIXTURES / "wp-agent.yml")
+CONFIG = config_file.load(FIXTURES / "wp-plugin-agent.yml")
 TOPICS = wporg.fetch(CONFIG, FIXTURES / "feed.xml")
 FILES = triage.read_code(FIXTURES / "plugin")
 NOW = datetime(2026, 12, 22, tzinfo=timezone.utc)
@@ -167,7 +167,7 @@ class TriageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             topics, out = Path(folder, "t.json"), Path(folder, "r.json")
             topics.write_text(json.dumps([TOPIC, TOPIC]))
-            argv = ["triage.py", "--config", str(FIXTURES / "wp-agent.yml"), "--code",
+            argv = ["triage.py", "--config", str(FIXTURES / "wp-plugin-agent.yml"), "--code",
                     str(FIXTURES / "plugin"), "--topics", str(topics), "--out", str(out)]
             with mock.patch.object(sys, "argv", argv), mock.patch.dict("os.environ", TRIAGE_API_KEY="k"), \
                     mock.patch("triage.ask_model", side_effect=side_effect), \

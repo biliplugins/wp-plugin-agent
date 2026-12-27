@@ -64,7 +64,7 @@ jobs:
         name: Find new topics
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python agent/scripts/detect.py --config plugin/.github/wp-agent.yml --out topics.json
+        run: python agent/scripts/detect.py --config plugin/.github/wp-plugin-agent.yml --out topics.json
       - name: Save topics
         if: steps.detect.outputs.count != '0'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -94,7 +94,7 @@ jobs:
         env:
           TRIAGE_API_KEY: ${{ secrets.TRIAGE_API_KEY }}
         run: >
-          python agent/scripts/triage.py --config plugin/.github/wp-agent.yml
+          python agent/scripts/triage.py --config plugin/.github/wp-plugin-agent.yml
           --code plugin --topics topics.json --out results.json
       - name: Save results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,7 +124,7 @@ jobs:
       - name: Create issues
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python agent/scripts/issue.py --config plugin/.github/wp-agent.yml --results results.json
+        run: python agent/scripts/issue.py --config plugin/.github/wp-plugin-agent.yml --results results.json
 
   # GATE 1: a person with write access added agent:fix or commented /fix.
   authorize:
@@ -152,7 +152,7 @@ jobs:
         name: Check permission and write the prompt
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python agent/scripts/authorize.py --config plugin/.github/wp-agent.yml
+        run: python agent/scripts/authorize.py --config plugin/.github/wp-plugin-agent.yml
 
   # The agent edits files in a throwaway checkout. Only its patch leaves this job.
   # It has no shell, and can't read outside the plugin or in .git (which holds a token).
@@ -224,7 +224,7 @@ jobs:
           path: fix
       - name: Run checks
         run: >
-          python agent/scripts/check.py --config plugin/.github/wp-agent.yml
+          python agent/scripts/check.py --config plugin/.github/wp-plugin-agent.yml
           --repo plugin --patch fix/fix.patch --out checks.json
       - name: Save results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -270,7 +270,7 @@ jobs:
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
           ISSUE: ${{ needs.authorize.outputs.issue }}
         run: >
-          python agent/scripts/fix_pr.py --config plugin/.github/wp-agent.yml --repo plugin
+          python agent/scripts/fix_pr.py --config plugin/.github/wp-plugin-agent.yml --repo plugin
           --issue "$ISSUE" --answer fix/answer.json --patch fix/fix.patch --checks checks/checks.json
 
   # GATE 2: a person merged a PR labeled `release`, or started a release by hand.
@@ -309,7 +309,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
         run: >
-          python agent/scripts/release.py --config plugin/.github/wp-agent.yml
+          python agent/scripts/release.py --config plugin/.github/wp-plugin-agent.yml
           --repo plugin --event "$GITHUB_EVENT_PATH"
 
   # The only job that sees the SVN password. If it fails, use "Re-run failed jobs":
