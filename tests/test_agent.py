@@ -290,11 +290,13 @@ class SupportTest(unittest.TestCase):
 
 
 class LabelsTest(unittest.TestCase):
-    def run_labels(self, *argv, issue_labels=()):
+    def run_labels(self, *argv, issue_labels=(), pulls=()):
         calls, output = [], io.StringIO()
 
         def api(method, path, data=None):
             calls.append((method, path, data))
+            if path.startswith("/pulls"):
+                return [{"number": 9, "body": body, "head": {"ref": ref}} for body, ref in pulls]
             issue = {"number": 5, "title": "T", "labels": [{"name": name} for name in issue_labels]}
             return [issue] if "?" in path else issue
 
@@ -311,6 +313,21 @@ class LabelsTest(unittest.TestCase):
         self.assertEqual(self.run_labels("--issue", "5", "--verdict", "genuine")[1][-1][0], "PUT")
         for verdict in labels.VERDICTS:
             self.assertIn(f"triage:{verdict}", labels.LABELS)
+
+    def test_open_pull_requests(self):
+        for body, ref, shown in (("Fixes #5", "x", True), ("closes: #5.", "x", True), (None, "fix/5-crash", True),
+                                 ("", "feature/5-popup", True), ("Fixes #55", "x", False), ("See #5", "x", False),
+                                 ("", "fix/55-crash", False), ("", "5-crash", False)):
+            for argv in (["--pulls", "5"], ["--unchecked"]):
+                with self.subTest(body=body, ref=ref, argv=argv):
+                    output, calls = self.run_labels(*argv, pulls=[(body, ref)])
+                    self.assertEqual("open pull request: #9" in output, shown)
+                    self.assertEqual({method for method, _, _ in calls}, {"GET"})
+
+    def test_read_only_options_refuse_changes(self):
+        for option in (["--pulls", "5"], ["--unchecked"]):
+            with self.subTest(option), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_labels(*option, "--issue", "5", "--verdict", "not-a-bug", "--close")
 
     def test_unchecked(self):
         for names, listed in (((), True), (("needs-triage",), True), (("bug",), True),

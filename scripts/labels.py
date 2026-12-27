@@ -2,10 +2,12 @@
 
     python scripts/labels.py                                  create all labels
     python scripts/labels.py --unchecked                      list open issues without a verdict
+    python scripts/labels.py --pulls 12                       show open pull requests for an issue
     python scripts/labels.py --issue 12 --verdict genuine     label an issue (add --close to close it)
 """
 import argparse
 import json
+import re
 
 import github
 
@@ -42,6 +44,21 @@ def unchecked():
                   key=lambda issue: issue["number"])
 
 
+def open_pulls():
+    """{issue number: [open pull requests for it]}, going by "Fixes #12" or a branch like fix/12-name."""
+    found = {}
+    for pull in github.api("GET", "/pulls?state=open&per_page=100"):
+        numbers = re.findall(r"\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?):?\s+#(\d+)\b", pull["body"] or "", re.I)
+        numbers += re.findall(r"^(?:fix|feature)/(\d+)-", pull["head"]["ref"])
+        for number in set(map(int, numbers)):
+            found.setdefault(number, []).append(pull["number"])
+    return found
+
+
+def pulls_note(pulls):
+    return "open pull request: " + ", ".join(f"#{number}" for number in pulls) if pulls else ""
+
+
 def set_verdict(number, verdict, close):
     """Replace the old verdict and "needs-triage", and keep the issue's other labels."""
     name = f"triage:{verdict}"
@@ -57,15 +74,21 @@ def set_verdict(number, verdict, close):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--unchecked", action="store_true")
+    parser.add_argument("--pulls", type=int, metavar="ISSUE")
     parser.add_argument("--issue", type=int)
     parser.add_argument("--verdict", choices=VERDICTS)
     parser.add_argument("--close", action="store_true")
     args = parser.parse_args()
+    if (args.unchecked or args.pulls) and (args.issue or args.verdict or args.close):
+        parser.error("--unchecked and --pulls only read")  # the debug skill runs them without asking
     if args.unchecked:
-        found = unchecked()
+        found, pulls = unchecked(), open_pulls()
         print(f"{len(found)} open issues to check")
         for issue in found:
-            print(f"{issue['number']}  {json.dumps(issue['title'][:100], ensure_ascii=False)}")
+            print(f"{issue['number']}  {json.dumps(issue['title'][:100], ensure_ascii=False)}  "
+                  + pulls_note(pulls.get(issue["number"])))
+    elif args.pulls:
+        print(pulls_note(open_pulls().get(args.pulls)) or "no open pull request")
     elif args.issue and args.verdict:
         set_verdict(args.issue, args.verdict, args.close)
     elif args.issue or args.verdict or args.close:

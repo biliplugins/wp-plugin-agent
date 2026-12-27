@@ -101,7 +101,7 @@ It lists the topics of the last 7 days, or of the number of days you give. wordp
 /wp-plugin-agent:debug The export page crashes when a form has no entries
 ```
 
-Without a number or a problem, it lists the open issues that nobody has checked yet: your support topics, and issues that people created on GitHub.
+Without a number or a problem, it lists the open issues that nobody has checked yet: your support topics, and issues that people created on GitHub. It also tells you if an issue already has an open pull request.
 
 It needs a local WordPress site that runs the code in your repo, for example one in [Local](https://localwp.com/) with the plugin's folder linked to the repo. The first time, it lists your local sites and asks which one to use. It remembers your answer in `.wp-agent/site.md`: to change it, name another site or delete that file. You can also go on without a site. It then reads the code and runs single functions with stand-ins.
 
