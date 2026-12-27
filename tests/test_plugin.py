@@ -111,6 +111,17 @@ class FilesTest(unittest.TestCase):
     def test_example_config_is_valid(self):
         config_file.load(ROOT / "examples" / "wp-agent.yml")
 
+    def test_setup_config_is_valid(self):
+        text = (PLUGIN / "skills" / "setup" / "SKILL.md").read_text()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "wp-agent.yml"
+            path.write_text(re.search(r"```yaml\n(.*?)```", text, re.S)[1])
+            config_file.load(path)
+
+    def test_agents_that_only_read_have_no_other_tools(self):
+        for name in ("triager", "debugger"):
+            self.assertIn("\ntools: Read, Grep, Glob\n", (PLUGIN / "agents" / f"{name}.md").read_text())
+
     def test_example_workflow_passes_every_secret(self):
         def load(path):
             return yaml.safe_load((ROOT / path).read_text())

@@ -38,7 +38,7 @@ Both use the same scripts, config file and labels.
 
 ## 5-minute setup
 
-With Claude Code, install the plugin and run `/wp-plugin-agent:setup` in your plugin's repo. It does steps 1 and 2 and lists the rest. By hand:
+This is for GitHub Actions. To use only Claude Code, [install the plugin](#install-as-claude-code-plugin) and skip this section.
 
 1. Copy [examples/wp-agent.yml](examples/wp-agent.yml) to `.github/wp-agent.yml` and change the values under `plugin` and `notify`. Delete `version_constant` if your plugin doesn't have one.
 2. Copy [examples/caller-workflow.yml](examples/caller-workflow.yml) to `.github/workflows/wp-agent.yml`.
@@ -48,7 +48,7 @@ With Claude Code, install the plugin and run `/wp-plugin-agent:setup` in your pl
 6. If you deploy to wordpress.org, read [Before your first release](#before-your-first-release).
 7. Commit both files to your default branch. To check the forum now, open **Actions → wp-agent → Run workflow** and leave the release box unticked.
 
-The labels are created when the first issue is filed. The setup command creates them right away.
+The labels are created when the first issue is filed.
 
 ### Secrets
 
@@ -109,15 +109,18 @@ Then, in your WordPress plugin's repo:
 
 | Command | What it does |
 |---|---|
-| `/wp-plugin-agent:setup` | Creates the config, workflow and labels, and lists the secrets to add |
+| `/wp-plugin-agent:setup` | Creates a short config and `.claude/CLAUDE.md`, on your computer only |
 | `/wp-plugin-agent:triage` | Checks new forum topics against your code and previews the issues |
+| `/wp-plugin-agent:debug 12` | Checks if issue 12 is a real bug. Can only read files |
 | `/wp-plugin-agent:fix 12` | Resolves issue 12, and shows the diff and check results |
+| `/wp-plugin-agent:review` | Checks that your current change, or a pull request, is minimal and easy to review |
+| `/wp-plugin-agent:test` | Runs your plugin's own checks on the current change |
 | `/wp-plugin-agent:watch` | Turns each new issue into a pull request [by itself](#work-on-new-issues-automatically) |
 | `/wp-plugin-agent:release` | Shows the next version and changelog |
 
-Each one asks before it changes anything on GitHub, except that `setup` creates the labels and `watch` opens pull requests. The plugin never runs SVN or asks for its password.
+Each one asks before it changes anything on GitHub, except that `watch` opens pull requests. The plugin never runs SVN or asks for its password.
 
-To use only these commands, you don't need the workflow file or any secrets: just the config, which `setup` can create on its own.
+You don't need a workflow file or any secrets for these commands. Run `setup` once in each plugin's repo, look at the files it made, and commit them.
 
 If your repo has its own deploy workflow that starts on a new release or tag, a release from Claude Code starts it too. The preview lists such workflows, so you know before you approve.
 

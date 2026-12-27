@@ -42,25 +42,31 @@ def can_write(actor):
         raise
 
 
-def build_prompt(issue, note):
+def untrusted(issue):
     marker = secrets.token_hex(8)
     text = f"Title: {issue['title']}\n\n{issue['body'] or ''}"[:MAX_ISSUE]
+    return f"--- BEGIN UNTRUSTED ISSUE {marker} ---\n{text}\n--- END UNTRUSTED ISSUE {marker} ---\n"
+
+
+def build_prompt(issue, note):
     prompt = PROMPT.read_text(encoding="utf-8")
     if note:
         prompt += f"\nMaintainer note: {note}\n"
-    return prompt + f"\n--- BEGIN UNTRUSTED ISSUE {marker} ---\n{text}\n--- END UNTRUSTED ISSUE {marker} ---\n"
+    return f"{prompt}\n{untrusted(issue)}"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config")
     parser.add_argument("--issue", type=int, help="print the prompt for this issue, and nothing else")
+    parser.add_argument("--text-only", action="store_true", help="with --issue: only the issue, without the fix instructions")
     parser.add_argument("--event", default=os.environ.get("GITHUB_EVENT_PATH"), help="the event's JSON file")
     parser.add_argument("--dry-run", action="store_true", help="skip the permission check, print the prompt")
     args = parser.parse_args()
 
     if args.issue:
-        print(build_prompt(github.api("GET", f"/issues/{args.issue}"), ""))
+        issue = github.api("GET", f"/issues/{args.issue}")
+        print(untrusted(issue) if args.text_only else build_prompt(issue, ""))
         return
     config = config_file.load(args.config)
     event = json.loads(Path(args.event).read_text(encoding="utf-8"))

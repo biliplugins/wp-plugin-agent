@@ -80,6 +80,13 @@ class AuthorizeTest(unittest.TestCase):
         self.assertLess(text.index("Maintainer note: NOTE"), text.index("--- BEGIN UNTRUSTED"))
         self.assertLess(text.index("--- BEGIN UNTRUSTED"), text.index("EVIL"))
 
+    def test_text_only_leaves_out_the_fix_instructions(self):
+        output = io.StringIO()
+        with mock.patch("github.api", return_value={"title": "T", "body": "EVIL"}), \
+                mock.patch("sys.argv", ["authorize", "--issue", "5", "--text-only"]), contextlib.redirect_stdout(output):
+            authorize.main()
+        self.assertTrue(output.getvalue().startswith("--- BEGIN UNTRUSTED"))
+
 
 class RepoTest(unittest.TestCase):
     """Runs against a real git repo, with patches made the way the workflow makes them."""
