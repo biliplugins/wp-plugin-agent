@@ -15,7 +15,15 @@ Set up this WordPress plugin repo. Only change local files: don't commit, push, 
 2. **Config.** If the repo has the old `.github/wp-agent.yml` and no `.github/wp-plugin-agent.yml`, ask to rename it, then run `git mv .github/wp-agent.yml .github/wp-plugin-agent.yml`. Otherwise create `.github/wp-plugin-agent.yml` from the first template. Leave out `version_constant` if there is none. Then, from the repo's root, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" config .github/wp-plugin-agent.yml` on its own, and fix what it reports.
 3. **Instructions.** Create `.claude/CLAUDE.md` from the second template. If there is a `CLAUDE.md` in the root, leave it there and tell the user.
 4. **Keep it out of releases.** If there is a `.distignore`, make sure it lists `.git`, `.github` and `.claude`, in the style of its other lines. If there isn't, tell the user that these must not be copied to wordpress.org.
-5. **Report**, briefly: what you created or changed, and that they should look at it and commit it. If git ignores `.claude`, say so. If `.github/workflows/wp-agent.yml` exists, say that it isn't needed to use this from Claude Code. Then list the commands: `/wp-plugin-agent:debug`, `fix`, `review` and `test`.
+5. **Report**, briefly, what you created or changed.
+6. **Next steps.** End with a numbered list under the heading "Next steps", with only what this user still has to do. Check each one first, and give the exact command or page:
+   - `gh auth status` fails: sign in with `gh auth login`.
+   - Files changed: review, commit and push them, through a pull request if the default branch is protected. If git ignores `.claude`, say so.
+   - `.github/workflows/wp-agent.yml` exists: it isn't needed with Claude Code, so they can delete it, and then the `TRIAGE_API_KEY` secret if `gh secret list` shows it.
+   - The current version has no git tag: tag its commit, so that the first changelog is right.
+   - Last, a command to try: `/wp-plugin-agent:debug` with an issue number. Mention `fix`, `review` and `test`.
+
+   Below the list, always say whether anything has to be added to GitHub: no secrets, API keys or environment variables are needed, because everything runs in Claude Code with their own GitHub sign-in. If a workflow in `.github/workflows` publishes to wordpress.org, name it, say what starts it, and say that it still needs its own secrets, such as `SVN_USERNAME` and `SVN_PASSWORD`. Say if `gh secret list` shows that one is missing. Never ask for the value of a secret.
 
 Config:
 
