@@ -1,10 +1,12 @@
 {
   "name": "biliplugins",
   "description": "Tools for WordPress plugin developers",
-  "owner": { "name": "biliplugins" },
+  "owner": { "name": "BuntyWP" },
   "plugins": [
     {
       "name": "wp-plugin-agent",
+      "displayName": "WP Plugin Agent",
+      "author": { "name": "BuntyWP" },
       "source": "./plugin",
       "description": "Take WordPress plugin reports from the forum or GitHub to a tested fix, a pull request and a new release"
     }
