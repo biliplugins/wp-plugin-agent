@@ -314,6 +314,13 @@ class LabelsTest(unittest.TestCase):
         for verdict in labels.VERDICTS:
             self.assertIn(f"triage:{verdict}", labels.LABELS)
 
+    def test_add_a_result_label(self):
+        _, calls = self.run_labels("--issue", "5", "--add", "agent:failed", issue_labels=("triage:genuine",))
+        self.assertEqual(calls[-1], ("POST", "/issues/5/labels", {"labels": ["agent:failed"]}))
+        for wrong in (["--add", "release"], ["--add", "agent:pr", "--close"], ["--add", "agent:pr", "--verdict", "genuine"]):
+            with self.subTest(wrong), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_labels("--issue", "5", *wrong)
+
     def test_open_pull_requests(self):
         for body, ref, shown in (("Fixes #5", "x", True), ("closes: #5.", "x", True), (None, "fix/5-crash", True),
                                  ("", "feature/5-popup", True), ("Fixes #55", "x", False), ("See #5", "x", False),

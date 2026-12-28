@@ -23,7 +23,7 @@ Issue, and optionally which solution (may be empty): $ARGUMENTS
 - **Only this issue.** Make the smallest change that does it: no refactoring, no reformatting, no other fixes, no new dependencies. Don't mention other bugs or improvements you notice.
 - Reuse what the plugin and WordPress already have. Follow the project's CLAUDE.md and the WordPress coding standards: escape output, sanitize input, and use nonces and capability checks where they apply.
 - Never commit, stage, push or open a pull request: `/wp-plugin-agent:pr` does that.
-- A hook blocks edits to workflows, dotfiles, dependencies and version numbers. Don't work around it with shell commands.
+- Change the plugin's files only with the Edit and Write tools, never with shell commands such as `sed` or `cat >`: a hook checks those tools, and blocks edits to workflows, dotfiles, dependencies and version numbers.
 - Only test on a local site, and only with data you create and delete again. Never print secrets.
 - Run each `run.sh` command from the repo's root, exactly as written and on its own.
 

@@ -4,7 +4,8 @@
     python scripts/labels.py --unchecked                      list open issues without a verdict
     python scripts/labels.py --pulls 12                       show open pull requests for an issue
     python scripts/labels.py --issue 12 --verdict genuine     label an issue (add --close to close it)
-    ... --verdict feature-request --comment plan.md           also post that file as a comment
+    python scripts/labels.py --issue 12 --add agent:pr        add the label for a finished or failed issue
+    ... --comment plan.md                                     with either: also post that file as a comment
 """
 import argparse
 import json
@@ -61,7 +62,18 @@ def pulls_note(pulls):
     return "open pull request: " + ", ".join(f"#{number}" for number in pulls) if pulls else ""
 
 
-def set_verdict(number, verdict, close, comment=""):
+def post(number, comment):
+    if comment:
+        print("Comment: " + github.api("POST", f"/issues/{number}/comments", {"body": comment})["html_url"])
+
+
+def add(number, name):
+    github.ensure_label(name, *LABELS[name])
+    github.api("POST", f"/issues/{number}/labels", {"labels": [name]})
+    print(f"Issue {number}: {name}")
+
+
+def set_verdict(number, verdict, close):
     """Replace the old verdict and "needs-triage", and keep the issue's other labels."""
     name = f"triage:{verdict}"
     github.ensure_label(name, *LABELS[name])
@@ -71,8 +83,6 @@ def set_verdict(number, verdict, close, comment=""):
     if close:
         github.api("PATCH", f"/issues/{number}", {"state": "closed", "state_reason": "not_planned"})
     print(f"Issue {number}: {name}" + (", closed" if close else ""))
-    if comment:
-        print("Comment: " + github.api("POST", f"/issues/{number}/comments", {"body": comment})["html_url"])
 
 
 def main():
@@ -81,10 +91,11 @@ def main():
     parser.add_argument("--pulls", type=int, metavar="ISSUE")
     parser.add_argument("--issue", type=int)
     parser.add_argument("--verdict", choices=VERDICTS)
+    parser.add_argument("--add", choices=("agent:pr", "agent:failed"))
     parser.add_argument("--close", action="store_true")
     parser.add_argument("--comment", metavar="FILE")
     args = parser.parse_args()
-    if (args.unchecked or args.pulls) and (args.issue or args.verdict or args.close or args.comment):
+    if (args.unchecked or args.pulls) and (args.issue or args.verdict or args.add or args.close or args.comment):
         parser.error("--unchecked and --pulls only read")  # the debug skill runs them without asking
     if args.unchecked:
         found, pulls = unchecked(), open_pulls()
@@ -94,13 +105,17 @@ def main():
                   + pulls_note(pulls.get(issue["number"])))
     elif args.pulls:
         print(pulls_note(open_pulls().get(args.pulls)) or "no open pull request")
-    elif args.issue and args.verdict:
+    elif args.issue and bool(args.verdict) != bool(args.add) and not (args.add and args.close):
         comment = Path(args.comment).read_text(encoding="utf-8").strip() if args.comment else ""
         if args.comment and not comment:
             parser.error(f"{args.comment} is empty")
-        set_verdict(args.issue, args.verdict, args.close, comment)
-    elif args.issue or args.verdict or args.close or args.comment:
-        parser.error("--issue and --verdict go together")
+        if args.add:
+            add(args.issue, args.add)
+        else:
+            set_verdict(args.issue, args.verdict, args.close)
+        post(args.issue, comment)
+    elif args.issue or args.verdict or args.add or args.close or args.comment:
+        parser.error("--issue goes with either --verdict or --add")
     else:
         create_all()
         print("Labels ready: " + ", ".join(LABELS))

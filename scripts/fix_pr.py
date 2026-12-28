@@ -112,12 +112,9 @@ def remove_label(issue, name):
 
 
 def report_failure(issue, reason):
-    if IN_ACTIONS:
-        run = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-        advice = (f"[Workflow run]({run}). To try again, add the `agent:fix` label, "
-                  "or comment `/fix` followed by any details that would help.")
-    else:
-        advice = "To try again, add any missing details to the issue and remove the `agent:failed` label."
+    run = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    advice = (f"[Workflow run]({run}). To try again, add the `agent:fix` label, "
+              "or comment `/fix` followed by any details that would help.")
     github.api("POST", f"/issues/{issue}/comments", {"body": f"{reason}\n\n{advice}"})
     add_label(issue, "agent:failed")
 
@@ -136,7 +133,6 @@ def main():
     parser.add_argument("--patch", required=True)
     parser.add_argument("--checks", required=True)
     parser.add_argument("--dry-run", action="store_true", help="apply the patch and print the result only")
-    parser.add_argument("--unattended", action="store_true", help="on your computer: report a failure on the issue")
     args = parser.parse_args()
 
     config = config_file.load(args.config)
@@ -155,7 +151,7 @@ def main():
         if args.dry_run:
             print(f"No pull request: {reason}")
             return
-        if not IN_ACTIONS and not args.unattended:
+        if not IN_ACTIONS:
             sys.exit(f"No pull request: {reason}")  # you are right here, so don't post it on the issue
         report_failure(args.issue, str(reason))
         print(f"No pull request: {reason}")

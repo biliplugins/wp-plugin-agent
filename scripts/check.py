@@ -54,14 +54,12 @@ def main():
     parser.add_argument("--repo", required=True, help="a clean git checkout of the plugin")
     parser.add_argument("--patch", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--lint-only", action="store_true",
-                        help="only check PHP syntax: runs none of the changed code")
     args = parser.parse_args()
 
     config = config_file.load(args.config)  # before the patch is applied
     try:
         changed = patch.apply(args.repo, args.patch, config)
-        results = run_checks(changed, [] if args.lint_only else config["fix"]["checks"], args.repo)
+        results = run_checks(changed, config["fix"]["checks"], args.repo)
     except patch.Rejected as reason:
         print(f"Nothing to check: {reason}")  # fix_pr.py reports it on the issue
         results = []

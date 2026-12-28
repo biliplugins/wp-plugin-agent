@@ -94,11 +94,12 @@ Each command has a page in the [wiki](https://github.com/biliplugins/wp-plugin-a
 | [`/wp-plugin-agent:pr`](https://github.com/biliplugins/wp-plugin-agent/wiki/pr) | Commits the change, pushes the branch and opens a pull request, after you approve |
 | [`/wp-plugin-agent:release`](https://github.com/biliplugins/wp-plugin-agent/wiki/release) | Prepares the next version and its changelog on a new branch |
 | [`/wp-plugin-agent:deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy) | Creates the GitHub release, which starts your deploy workflow. If that fails or you have none, it publishes with SVN |
-| [`/wp-plugin-agent:watch`](https://github.com/biliplugins/wp-plugin-agent/wiki/watch) | Turns each new issue into a pull request by itself |
+| [`/wp-plugin-agent:watch`](https://github.com/biliplugins/wp-plugin-agent/wiki/watch) | Checks the forum and GitHub every hour, and takes every issue from `debug` to `pr` by itself |
 
-- **They ask first.** Each one asks before it changes anything on GitHub or wordpress.org, except that `watch` opens pull requests by itself. None asks for a password.
+- **They ask first.** Each one asks before it changes anything on GitHub or wordpress.org, except that `watch` labels and comments on issues and opens pull requests by itself. None asks for a password.
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`, or after the version, such as `release/1.3.0`.
-- **Run `/clear` before `release`** if you used `debug`, `fix` or `test` in the same session. They block changes to version numbers, workflows and dependencies until then.
+- **`watch` runs steps 1 to 6** and still asks which support topics to work on. `release` and `deploy` are always yours to start.
+- **Run `/clear` before `release`** if you used `debug`, `fix`, `test` or `watch` in the same session. They block changes to version numbers, workflows and dependencies until then.
 
 ## Settings
 
@@ -132,9 +133,8 @@ Then open a new Claude Code session.
 Anyone can write in a support forum or open an issue in a public repo, so their text is treated as hostile input.
 
 - **The agent that reads issues** for `debug` can only read files. It has no shell and can't edit.
-- **For `watch`,** the agent has no shell, and a hook limits it to a scratch copy.
-- **Before `watch` opens a pull request,** the change is rejected if it touches dotfiles (including `.github`), `vendor`, `node_modules`, dependency lists, `CLAUDE.md`, `AGENTS.md`, version numbers or `Stable tag`.
-
+- **`watch` works only on issues by people with write access** and on the reports from others that you chose.
+- **A hook blocks `debug`, `fix`, `test` and `watch`** from editing dotfiles (including `.github`), `vendor`, `node_modules`, dependency lists, `CLAUDE.md`, `AGENTS.md`, version numbers and `Stable tag`.
 - **`release` never commits, tags or publishes.** `deploy` asks before it creates the GitHub release, and again before it publishes with SVN. With SVN, it publishes only the files it showed you.
 - **No command asks for a password or key.** SVN and the GitHub CLI use the logins saved on your computer.
 
@@ -142,8 +142,8 @@ Anyone can write in a support forum or open an issue in a public repo, so their 
 
 - **A hostile report can still mislead the model** into a wrong verdict or a bad fix. Read the issue before you approve it, and review every line of the pull request.
 - **Security reports need care.** `get-support` doesn't recognize them, so read the titles before you approve the list. A fix from this tool is a public pull request, visible before users can update. For a serious problem, use a [private security advisory](https://docs.github.com/en/code-security/security-advisories) instead.
-- **`watch` starts without asking you.** Your review of the pull request is then the only check on the code.
-- **`debug`, `fix` and `test` have a shell,** and the hook only sees their edit tools, so check what they ask to run. They run your plugin's code on your local site.
+- **`watch` runs new code on your local site before you have seen it.** Read a report before you choose it, use a site without real data, and review every line of the pull request.
+- **`debug`, `fix`, `test` and `watch` have a shell,** and the hook only sees their edit tools, so check what they ask to run. They run your plugin's code on your local site.
 - **`deploy` runs your build commands** on your computer if it publishes with SVN, which also run code from your npm or Composer packages. `pr` shows you every file before it commits, and warns about protected ones.
 - **A published version can't be taken back.** If a workflow publishes your plugin, your yes to the GitHub release is the last one.
 

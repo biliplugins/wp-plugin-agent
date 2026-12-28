@@ -234,13 +234,6 @@ class RepoTest(unittest.TestCase):
             self.assertTrue(calls[0][2]["body"].startswith("Closes #5\n"))
             self.git("reset", "-q", "--hard", "HEAD~1")
 
-    def test_unattended_failure_is_reported_without_a_run_link(self):
-        self.good_fix()
-        self.make_patch()
-        calls = self.run_main("", "--unattended", actions=False)
-        self.assertNotIn("actions/runs", calls[0][2]["body"])
-        self.assertIn(("POST", "/issues/5/labels", {"labels": ["agent:failed"]}), calls)
-
     def test_failures_are_reported_on_the_issue(self):
         self.good_fix()
         self.make_patch()
@@ -288,7 +281,7 @@ class NextIssueTest(unittest.TestCase):
         return {"number": number, "title": title, "body": "B", "user": {"login": login},
                 "labels": [{"name": name} for name in labels]}
 
-    def waiting(self, issues, after=0):
+    def waiting(self, issues):
         def api(method, path, data=None):
             if path.startswith("/collaborators/"):
                 if "stranger" in path:
@@ -298,27 +291,40 @@ class NextIssueTest(unittest.TestCase):
                 return [{"number": 20, "body": "Fixes #14", "head": {"ref": "x"}}]
             return issues
         with mock.patch("github.api", api):
-            return [issue["number"] for issue in next_issue.waiting(after, {})]
+            return [[issue["number"] for issue in found] for found in next_issue.waiting({})]
 
-    def test_only_trusted_new_issues(self):
+    def test_ours_and_other_peoples_issues(self):
         issues = [
-            self.issue(9), self.issue(3), self.issue(4, "stranger"), self.issue(5, "reader"),
+            self.issue(12, labels=["triage:feature-request"]), self.issue(9), self.issue(3), self.issue(4, "stranger"), self.issue(5, "reader"),
             self.issue(6, labels=["agent:pr"]), self.issue(7, labels=["agent:failed"]),
             self.issue(8, labels=["triage:needs-info"]), self.issue(13, labels=["needs-triage"]), self.issue(14),
             self.issue(10, title=next_issue.SECURITY_TITLE, labels=["triage:genuine"]),
-            {**self.issue(11), "pull_request": {}}, self.issue(12, labels=["triage:feature-request"]),
+            {**self.issue(11), "pull_request": {}},
         ]
-        self.assertEqual(self.waiting(issues), [3, 9, 12])
-        self.assertEqual(self.waiting(issues, after=9), [12])
+        self.assertEqual(self.waiting(issues), [[3, 9, 13, 12], [4, 5]])  # 12 is a feature: last
+
+    def look(self, issues, shown, topics=("url/1",)):
+        topics = [mock.Mock(url=url) for url in topics]
+        with mock.patch("next_issue.waiting", return_value=issues), mock.patch("support.find", return_value=(topics, [])):
+            return next_issue.look(CONFIG, shown, {})
+
+    def test_issues_first_and_reports_only_once(self):
+        shown = []
+        self.assertEqual(self.look(([self.issue(3), self.issue(4)], [self.issue(5)]), shown), ["Next issue: 3"])
+        self.assertEqual(shown, [])  # not reported yet, so not forgotten
+        self.assertEqual(self.look(([], [self.issue(5)]), shown),
+                         ["New support topics: 1", "Opened by other people: 1", '  5  "T"'])
+        self.assertEqual(self.look(([], [self.issue(5)]), shown), [])
+        self.assertEqual(self.look(([], []), shown, ("url/1", "url/2")), ["New support topics: 1"])
 
     def test_waits_through_outages_but_not_refusals(self):
-        found = [self.issue(3)]
-        with mock.patch("next_issue.waiting", side_effect=[[], urllib.error.URLError("offline"), http_error(502), found]), \
+        found = ["Next issue: 3"]
+        with mock.patch("next_issue.look", side_effect=[[], urllib.error.URLError("offline"), http_error(502), found]), \
                 mock.patch("time.sleep") as sleep:
-            self.assertEqual(next_issue.wait_for_one(0)["number"], 3)
+            self.assertEqual(next_issue.wait_for_work(CONFIG, []), found)
             self.assertEqual(sleep.call_count, 3)
-        with mock.patch("next_issue.waiting", side_effect=http_error(401)), self.assertRaises(SystemExit):
-            next_issue.wait_for_one(0)
+        with mock.patch("next_issue.look", side_effect=http_error(401)), self.assertRaises(SystemExit):
+            next_issue.wait_for_work(CONFIG, [])
 
 
 class PullRequestTextTest(unittest.TestCase):

@@ -58,7 +58,7 @@ Use the Edit tool. Keep spacing, quotes and line endings.
 - **Tested up to** in `readme.txt`, and in `README.md` if it repeats it, only if the user gave a version. It looks like `7.2` or `7.2.1`.
 - **Changelog:** add the entry above the newest one in `readme.txt`, and in each other file that already has a changelog, such as `README.md` or `changelog.txt`, in that file's own heading style.
 
-If a hook blocks an edit to the version, `debug`, `fix` or `test` ran in this session and still protects it. Undo your edits in these files, switch back to the default branch, delete the new branch if you created it, ask the user to run `/clear` and then this command again, and stop.
+If a hook blocks an edit to the version, `debug`, `fix`, `test` or `watch` ran in this session and still protects it. Undo your edits in these files, switch back to the default branch, delete the new branch if you created it, ask the user to run `/clear` and then this command again, and stop.
 
 ## 5. Check
 
