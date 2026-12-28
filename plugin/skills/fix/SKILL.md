@@ -55,4 +55,11 @@ Issue, and optionally which solution (may be empty): $ARGUMENTS
 
 1. Say in one or two sentences what was wrong or missing, and what changed. Name the solution you used.
 2. Show `git status --short` and `git diff`, the check results, and short steps to try it by hand.
-3. End with: "The change is on `<branch>`. Nothing is committed or pushed." The next steps are `/wp-plugin-agent:review`, `/wp-plugin-agent:test` and `/wp-plugin-agent:pr`.
+3. End with: "The change is on `<branch>`. Nothing is committed or pushed."
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Changed:** `/wp-plugin-agent:review`. After that come `test` and `pr`.
+- **No solution or plan, or the code changed since:** `/wp-plugin-agent:debug <issue>`.

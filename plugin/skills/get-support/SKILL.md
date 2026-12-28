@@ -16,4 +16,11 @@ Run each command from the repo's root, exactly as written and on its own.
 2. **Show** the numbered list with titles, dates and links. If there are none, say so. If it counts older topics without an issue, say how many and the date of the newest one, and that `/wp-plugin-agent:get-support` with a number of days looks further back. With no new topics, stop here.
 3. **Ask** which ones to create: all, some numbers, or none. Say that everyone who can see the repo will see the issues. If a title looks like a security report, suggest leaving that one out.
 4. **Create.** Only after a clear answer, run the same command as in step 1, without `--days`, with `--create all` or, for example, `--create 1,3`.
-5. **Report** the links. Then suggest `/wp-plugin-agent:debug` with an issue number, or without one to pick from the list.
+5. **Report** the links.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Issues created:** `/wp-plugin-agent:debug <number>`, with the first one. Without a number, it lists the issues to pick from.
+- **Nothing new, or none chosen:** `/wp-plugin-agent:debug`, which lists the open issues that nobody has checked yet.

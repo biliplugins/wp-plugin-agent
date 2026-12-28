@@ -75,3 +75,11 @@ Only after a clear yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" deploy --version <ve
 ## 7. Report
 
 Say how it was published: by the workflow, or with SVN from this computer. Give the link `https://wordpress.org/plugins/<slug>/`, and the one of the GitHub release. Say that it can take some minutes to show there, and that wordpress.org sends an email with a link to confirm the release if they turned on release confirmations.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Published:** check the page on wordpress.org and update the plugin on one site. Then `/wp-plugin-agent:get-support` brings in new reports for the next version.
+- **Not published:** what to solve first, and then `/wp-plugin-agent:deploy <version>` again. If the plugin itself needs a change, it needs a new version: `/wp-plugin-agent:release`.
+- **Release created, but SVN not approved:** the version isn't on wordpress.org yet. The same command continues from there.

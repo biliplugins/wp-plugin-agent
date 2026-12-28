@@ -83,6 +83,22 @@ class FilesTest(unittest.TestCase):
                     slugs = {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in titles}
                     self.assertIn(heading, slugs, f"{page.name}: {link}")
 
+    def test_every_command_ends_with_the_next_step(self):
+        endings = set()
+        for skill in PLUGIN.glob("skills/*/SKILL.md"):
+            if skill.parent.name != "setup":  # its list is checked below
+                _, _, ending = skill.read_text().partition("\n## Next step\n\n")
+                self.assertNotIn("\n## ", ending, skill)
+                endings.add(ending.partition("\n")[0])
+        self.assertEqual(len(endings), 1, "the rule must be the same in every command")
+        self.assertIn('Always end with the heading "Next step"', endings.pop())
+
+    def test_setup_lists_every_command(self):
+        text = (PLUGIN / "skills" / "setup" / "SKILL.md").read_text()
+        listed = re.findall(r"^\| `/wp-plugin-agent:([\w-]+)", text, re.M)
+        self.assertEqual(sorted(listed), sorted(skill.parent.name for skill in PLUGIN.glob("skills/*/SKILL.md")))
+        self.assertIn("**Next steps.** Always end with", text)
+
     def test_the_agent_that_reads_issues_has_no_other_tools(self):
         self.assertIn("\ntools: Read, Grep, Glob\n", (PLUGIN / "agents" / "debugger.md").read_text())
 

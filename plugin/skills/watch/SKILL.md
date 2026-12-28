@@ -25,7 +25,7 @@ Each step is `${CLAUDE_PLUGIN_ROOT}/skills/<step>/SKILL.md`. **Read that file ea
 - Nobody is there to answer. The table below says what to do where a step asks something. For any other question, don't guess: [give up on the issue](#give-up).
 - Change the plugin's files only with the Edit and Write tools, never with shell commands such as `sed` or `cat >`: a hook checks those tools.
 - Stay with the issue. Don't mention other problems you come across, not to the user and not in the pull request.
-- Where a step ends by naming the next command, go on with the next step here.
+- Leave out the step's own **Next step**, and go on with the next step here.
 
 | Step | Where it asks | Do this |
 |---|---|---|
@@ -75,7 +75,7 @@ One issue at a time. First, `git status --porcelain --untracked-files=no` must b
 3. **review.** If it has a Must fix or a Should fix, change only what those findings name, with the rules of `fix`, and review again.
 4. **test.** If a check fails, change only what that check names, with the rules of `fix`, then do `review` and `test` again.
 5. **pr.** Its **How to test** ends with the steps to try by hand, and it names each check that was not run. Then run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue N --add agent:pr`.
-6. Switch back to the default branch. Tell the user in one line: the issue, the verdict and the link. They try the steps by hand, review it and merge it.
+6. Switch back to the default branch. Tell the user in one line: the issue, the verdict and the link.
 
 After two rounds of changes in steps 3 and 4 together, don't try a third: give up on the issue.
 
@@ -89,3 +89,13 @@ An issue always ends with a pull request or a label. Otherwise it comes back eve
 4. Tell the user in one line, with the branch if there is one.
 
 **For a security problem,** leave out the comment and open no pull request, because both are public: run the command in step 3 without `--comment`, and tell only the user what you found.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **A pull request:** try its steps by hand, add it to the milestone of the next version, and merge it.
+- **Gave up, or needs information:** what to answer on the issue, and which label to remove.
+- **No issue is left:** merge the open pull requests, with their links. When the version is complete, run `/clear` and then `/wp-plugin-agent:release`. Say that you check again in an hour.
+
+This is what the user does. Don't wait for it: go on with the next issue.

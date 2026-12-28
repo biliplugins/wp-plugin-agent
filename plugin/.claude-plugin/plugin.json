@@ -1,7 +1,7 @@
 {
   "name": "wp-plugin-agent",
   "displayName": "WP Plugin Agent",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Take WordPress plugin reports from the forum or GitHub to a tested fix, a pull request and a new release",
   "author": { "name": "BuntyWP", "url": "https://bhargavb.com/" },
   "repository": "https://github.com/biliplugins/wp-plugin-agent",

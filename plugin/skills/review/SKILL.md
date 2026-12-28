@@ -68,4 +68,11 @@ Go through every changed PHP, JS and CSS hunk, in this order.
 
    A check fails if it has a Must fix or a Should fix. Nice to have alone is a pass. For each FAIL, give the reason in one or two plain sentences or a simple example, such as "one query per user in a loop, so 1,000 users means 1,000 queries". If a check doesn't apply, write PASS and "nothing to check".
 4. One line with the totals: passed, failed, and how many Must fix, Should fix and Nice to have.
-5. The next step for the user's own branch. If everything passed: `/wp-plugin-agent:test`. Otherwise, say that they can tell you which findings to fix, and to run the review again afterwards.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Everything passed:** `/wp-plugin-agent:test`, with the branch's name if another branch is checked out. After that comes `pr`.
+- **A check failed:** they tell you which findings to fix, then run `/wp-plugin-agent:review` again.
+- **Somebody else's pull request:** send the findings to its author, or merge it on GitHub if everything passed. Don't post them yourself.

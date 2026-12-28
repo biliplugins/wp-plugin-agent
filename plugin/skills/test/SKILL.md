@@ -95,4 +95,10 @@ Delete the test content, and check that none is left. Switch back to the first b
    For each FAIL, give the reason in one or two plain sentences or a simple example, such as "the form page now runs one query per entry, so 1,000 entries means 1,000 queries". Something that was there before is a PASS with "also before". If a check doesn't apply, write PASS and "nothing to check". Never write PASS for a check that you couldn't run.
 5. One line with the totals: passed, failed, not run.
 6. If `.wp-agent/result.md` names this branch, replace its checks with these results, so that `pr` can use them. Leave out local paths and the site's name.
-7. The next step. If nothing failed: try the steps by hand, then `/wp-plugin-agent:pr`. Otherwise, say that they can tell you which problems to fix, and to run the test again afterwards.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Nothing failed:** try the steps by hand, then `/wp-plugin-agent:pr`. If the branch already has a pull request, merge it instead.
+- **Something failed:** they tell you which problems to fix, then run `/wp-plugin-agent:test` again.

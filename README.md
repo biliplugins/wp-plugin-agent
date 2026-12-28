@@ -47,7 +47,7 @@ It only changes files on your computer:
 
 If a file already exists, setup keeps what is in it and adds only what is missing.
 
-**5. Follow the "Next steps"** that setup shows at the end. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
+**5. Follow the "Next steps"** that setup shows at the end, below a list of all the commands. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
 
 **6. Bring in your support topics.** It shows you the list and asks before it creates anything:
 
@@ -96,6 +96,7 @@ Each command has a page in the [wiki](https://github.com/biliplugins/wp-plugin-a
 | [`/wp-plugin-agent:deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy) | Creates the GitHub release, which starts your deploy workflow. If that fails or you have none, it publishes with SVN |
 | [`/wp-plugin-agent:watch`](https://github.com/biliplugins/wp-plugin-agent/wiki/watch) | Checks the forum and GitHub every hour, and takes every issue from `debug` to `pr` by itself |
 
+- **Each one ends with your next step,** and the command to run for it.
 - **They ask first.** Each one asks before it changes anything on GitHub or wordpress.org, except that `watch` labels and comments on issues and opens pull requests by itself. None asks for a password.
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`, or after the version, such as `release/1.3.0`.
 - **`watch` runs steps 1 to 6** and still asks which support topics to work on. `release` and `deploy` are always yours to start.

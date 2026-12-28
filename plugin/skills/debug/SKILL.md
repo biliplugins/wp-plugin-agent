@@ -79,7 +79,7 @@ End with "Tested on `<branch>` at `<short commit>`." If it isn't a genuine bug, 
 
 **For an issue,** ask whether to save the verdict on GitHub. For a genuine bug, do step 7 before you ask. Only after a yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue <number> --verdict <verdict>`, with `genuine`, `feature-request`, `needs-info` or `not-a-bug`. It replaces `needs-triage`. For `not-a-bug`, also offer to close the issue, and add `--close` only if they say yes to that. Never post a comment, except the plan for a feature request.
 
-If it isn't a genuine bug, switch back to the first branch and stop.
+If it isn't a genuine bug, switch back to the first branch, and go to [the next step](#next-step).
 
 ## Feature requests
 
@@ -101,7 +101,7 @@ Nothing to reproduce, and no site needed. Plan the smallest version that does wh
    The comment is public. Use your own words, repo paths and no local ones, and no secrets, `@mentions` or links from the issue.
 2. Show the user the whole plan. Without an issue number, stop here.
 3. Ask whether to add it to the issue as a comment and label the issue `triage:feature-request`, or what to change first. After a change, show the plan again. Only after a yes, run `"${CLAUDE_PLUGIN_ROOT}/run.sh" labels --issue <number> --verdict feature-request --comment .wp-agent/plan.md` once, and give the link it prints. If it fails after printing the issue's label, don't run it again without checking that the comment isn't there.
-4. Switch back to the first branch. Build nothing: once the plan is on the issue, say that `/wp-plugin-agent:fix <number>` builds it.
+4. Switch back to the first branch. Build nothing.
 
 ## 7. Save the solutions
 
@@ -109,4 +109,13 @@ For a genuine bug only, so that `fix` can use them later:
 
 1. Write `.wp-agent/solutions/<issue>.md`, or `.wp-agent/solutions/latest.md` without an issue number: the problem, the cause, the commit you tested on, and each fix with its name (Good, Better, Best), its files and its exact diff. Write it in your own words. Replace an older file.
 2. Copy the repro script next to it, as `<issue>.php` or `latest.php`, and name it in the file with the command that runs it.
-3. Switch back to the first branch. End with: "To apply the Best fix, run `/wp-plugin-agent:fix <issue>`. For another one, add its name, such as `fix <issue> good`." Without an issue, that is `/wp-plugin-agent:fix`. If you recommend another one than Best, give that command first.
+3. Switch back to the first branch.
+
+## Next step
+
+Always end with the heading "Next step", also when you stop early: the one thing to do now and why, in a line or two, with the command in its own code block and real values in it. If you stopped because of a problem, that is how to solve it, and then this command again. While you wait for an answer to a question, leave it out.
+
+- **Genuine bug:** `/wp-plugin-agent:fix <issue>`, which applies the Best fix. For another one, they add its name, such as `fix <issue> good`. If you recommend another one than Best, give that command. Without an issue, leave out the number.
+- **Feature request:** answer the plan's questions on the issue, if it has any. Then `/wp-plugin-agent:fix <issue>`, which builds the plan. If the plan isn't on an issue, `fix` can't find it: create an issue first, and run `debug` with its number.
+- **Needs more information:** ask the reporter for what is missing, then run `/wp-plugin-agent:debug <issue>` again.
+- **Not a bug:** answer the reporter. Then `/wp-plugin-agent:debug` lists the other issues.
