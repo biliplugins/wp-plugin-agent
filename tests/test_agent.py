@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -61,6 +62,51 @@ class ConfigTest(unittest.TestCase):
         for text in ("", "- a", "a: [", "plugin: {slug: a, main_file: ../a.php}\nnotify: {assignee: me}"):
             with self.subTest(text), self.assertRaises(config_file.ConfigError):
                 self.load(text)
+
+
+class FolderTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+
+    def add(self, path, text="<?php\n/**\n * Plugin Name: Shop\n */"):
+        path = self.root / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def problem(self, folder="."):
+        with self.assertRaises(config_file.ConfigError) as caught:
+            config_file.find_plugin(self.root / folder)
+        return str(caught.exception)
+
+    def test_finds_the_main_file(self):
+        self.add("shop.php")
+        self.add("uninstall.php", "<?php // Not a plugin header")
+        self.assertEqual(config_file.find_plugin(self.root), ["shop.php"])
+        self.add("one-line.php", "<?php /* Plugin Name: Second */")
+        self.assertEqual(config_file.find_plugin(self.root), ["one-line.php", "shop.php"])
+
+    def test_says_what_another_folder_is(self):
+        self.assertIn("Open the folder that has", self.problem())
+        self.add("shop/shop.php")
+        self.add("shop/includes/a.php", "<?php")
+        self.assertIn("in these folders: shop.", self.problem())
+        self.assertIn("inside a plugin. Open shop instead", self.problem("shop/includes"))
+        self.add("style.css", "/*\nTheme Name: Nice\n*/")
+        self.assertIn("a theme", self.problem())
+        self.add("wp-load.php", "<?php")
+        self.assertIn("whole WordPress site", self.problem())
+
+    def test_config_must_name_a_real_main_file(self):
+        config = {"plugin": {"main_file": "shop.php"}}
+        for text, message in ((None, "doesn't exist"), ("<?php", "has no"), ("<?php\n// Plugin Name:\n// Version: 1", "has no")):
+            if text:
+                self.add("shop.php", text)
+            with self.subTest(text), self.assertRaisesRegex(config_file.ConfigError, message):
+                config_file.check_main_file(config, self.root)
+        self.add("shop.php")
+        config_file.check_main_file(config, self.root)
 
 
 class DetectTest(unittest.TestCase):
@@ -250,6 +296,8 @@ class SupportTest(unittest.TestCase):
 
         argv = ["support", "--config", str(FIXTURES / "wp-plugin-agent.yml"), "--topics", str(self.saved), *extra]
         output = io.StringIO()
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(FIXTURES / "plugin")  # it runs in the plugin's folder
         with mock.patch("github.api", api), mock.patch("sys.argv", argv), contextlib.redirect_stdout(output):
             support.main()
         return output.getvalue(), changes

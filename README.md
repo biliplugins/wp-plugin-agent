@@ -37,7 +37,7 @@ cd path/to/your-plugin && claude
 /wp-plugin-agent:setup
 ```
 
-It only changes files on your computer:
+It first checks that the folder is a WordPress plugin. If not, it stops and says which folder to open. It only changes files on your computer:
 
 | File | What it's for |
 |---|---|

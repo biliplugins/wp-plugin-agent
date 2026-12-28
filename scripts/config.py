@@ -1,4 +1,8 @@
-"""Load and validate a plugin's .github/wp-plugin-agent.yml. Run this file with a path to check one."""
+"""Load and validate a plugin's .github/wp-plugin-agent.yml.
+
+  config.py <path>     check this config, and that the current folder has its main plugin file
+  config.py --folder   only check that the current folder is a WordPress plugin, before setup
+"""
 import copy
 import re
 import sys
@@ -107,9 +111,50 @@ def _validate(config, raw):
     check(isinstance(release["wporg_deploy"], bool), "release.wporg_deploy must be true or false")
 
 
+def has_header(path, name):
+    """Whether this file has a header such as "Plugin Name:", found the way WordPress does: in its first 8 KB."""
+    if not path.is_file():
+        return False
+    with path.open("rb") as file:
+        start = file.read(8192).decode("utf-8", "replace").replace("\r", "\n")
+    return bool(re.search(rf"^(?:[ \t]*<\?php)?[ \t/*#@]*{name}:[ \t]*\S", start, re.M | re.I))
+
+
+def find_plugin(folder="."):
+    """The main plugin files in this folder. If there are none, the error says what the folder is instead."""
+    folder = Path(folder).resolve()
+
+    def plugins(pattern, where=folder):
+        return sorted(path for path in where.glob(pattern) if has_header(path, "Plugin Name"))
+
+    if found := plugins("*.php"):
+        return [path.name for path in found]
+    if (folder / "wp-load.php").exists() or (folder / "wp-content").is_dir():
+        what = "This is a whole WordPress site. Open your plugin's own folder, in wp-content/plugins."
+    elif has_header(folder / "style.css", "Theme Name"):
+        what = "This is a theme."
+    elif inside := sorted({path.parent.name for path in plugins("*/*.php")}):
+        what = f"There are plugins in these folders: {', '.join(inside[:5])}. Open the one you want."
+    elif not (folder / ".git").exists() and plugins("*.php", folder.parent):
+        what = f"This is a folder inside a plugin. Open {folder.parent.name} instead."
+    else:
+        what = "Open the folder that has your main plugin file."
+    raise ConfigError(f"not a WordPress plugin: no .php file here has a \"Plugin Name:\" header. {what}")
+
+
+def check_main_file(config, folder="."):
+    main_file = config["plugin"]["main_file"]
+    if not has_header(Path(folder, main_file), "Plugin Name"):
+        problem = 'has no "Plugin Name:" header' if Path(folder, main_file).is_file() else "doesn't exist in this folder"
+        raise ConfigError(f"plugin.main_file is {main_file}, but that file {problem}")
+
+
 if __name__ == "__main__":
     try:
-        load(sys.argv[1])
+        if sys.argv[1] == "--folder":
+            print("Main plugin file:", ", ".join(find_plugin()))
+        else:
+            check_main_file(load(sys.argv[1]))
+            print("Config OK")
     except ConfigError as problem:
-        sys.exit(f"Problem in {sys.argv[1]}: {problem}")
-    print("Config OK")
+        sys.exit(f"Problem in {'this folder' if sys.argv[1] == '--folder' else sys.argv[1]}: {problem}")

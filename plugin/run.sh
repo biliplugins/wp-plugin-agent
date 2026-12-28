@@ -18,7 +18,8 @@ if ! python3 -c 'import yaml' 2>/dev/null; then
 fi
 export PYTHONDONTWRITEBYTECODE=1
 
-if [ "$name" != guard ]; then  # the hook runs on every edit, so keep it fast
+# The hook runs on every edit, so keep it fast. `config --folder` must not leave files in a wrong folder.
+if [ "$name" != guard ] && [ "$name ${1:-}" != "config --folder" ]; then
   # Scratch folder. Its own .gitignore keeps it out of git.
   mkdir -p .wp-agent
   echo '*' > .wp-agent/.gitignore

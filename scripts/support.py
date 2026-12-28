@@ -59,7 +59,11 @@ def main():
     saved = Path(args.topics)
 
     if not args.create:
-        config = config_file.load(args.config)
+        try:
+            config = config_file.load(args.config)
+            config_file.check_main_file(config)
+        except config_file.ConfigError as problem:
+            sys.exit(f"Problem in {args.config}: {problem}")
         topics, older = find(config, args.days, args.feed)
         saved.write_text(json.dumps([asdict(topic) for topic in topics]), encoding="utf-8")
         print(f"{len(topics)} new topics, {len(older)} older ones without an issue"

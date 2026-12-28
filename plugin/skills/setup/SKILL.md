@@ -7,8 +7,7 @@ allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/run.sh" config *)
 
 Set up this WordPress plugin repo. Only change local files: don't commit, push, or change anything on GitHub. Never delete, rename or move an existing file, except the old config in step 2. If a file below already exists, keep what is in it, add only what is missing, and ask before changing a line that is already there.
 
-1. **Look.** This must be a git repo with a GitHub remote. Find:
-   - the main plugin file: a `.php` file in the root with a `Plugin Name:` header
+1. **Look.** First run `"${CLAUDE_PLUGIN_ROOT}/run.sh" config --folder` on its own. If it reports a problem, this isn't a WordPress plugin: create nothing, say what it found and which folder to open instead, and go to step 8, without the table of commands. If it names more than one main plugin file, ask which one. This must also be a git repo with a GitHub remote: if not, say so and stop the same way. Then find:
    - the wordpress.org slug: usually the text domain or folder name. Ask if unsure.
    - the constant that holds the version, if there is one
    - the user's GitHub name: `gh api user --jq .login`
@@ -18,7 +17,7 @@ Set up this WordPress plugin repo. Only change local files: don't commit, push, 
 5. **Report**, briefly, what you created or changed.
 6. **GitHub.** Always say whether anything has to be added to GitHub: no secrets, API keys or environment variables are needed, because everything runs in Claude Code with their own GitHub sign-in. If a workflow in `.github/workflows` publishes to wordpress.org, name it, say what starts it, and say that it still needs its own secrets, such as `SVN_USERNAME` and `SVN_PASSWORD`. Say if `gh secret list` shows that one is missing. Never ask for the value of a secret.
 7. **Commands.** Under the heading "Commands", show the whole table below as it is. Say that `debug` to `pr` are for each issue, and `release`, `pr` and `deploy` for each version.
-8. **Next steps.** Always end with a numbered list under the heading "Next steps", also when you stop early, with only what this user still has to do. Check each one first, and give the exact command or page:
+8. **Next steps.** Always end with a numbered list under the heading "Next steps", also when you stop early, with only what this user still has to do. If you stopped in step 1, that is only how to solve it, and then this command again. Otherwise, check each one first, and give the exact command or page:
    - `gh auth status` fails: sign in with `gh auth login`.
    - Files changed: review, commit and push them, through a pull request if the default branch is protected. If git ignores `.claude`, say so.
    - `.github/workflows/wp-agent.yml` exists: it isn't needed with Claude Code, so they can delete it, and then the `TRIAGE_API_KEY` secret if `gh secret list` shows it.
