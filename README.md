@@ -4,9 +4,9 @@ A Claude Code plugin that helps you maintain your WordPress plugins. It takes a 
 
 It runs in Claude Code on your computer. You don't need GitHub Actions, API keys or a server.
 
-## Where to start
+## Prerequisites
 
-**1. Check that you have:**
+Check that you have:
 
 - Claude Code 2.1.295 or later
 - Python 3
@@ -15,7 +15,9 @@ It runs in Claude Code on your computer. You don't need GitHub Actions, API keys
 - for `debug`, `fix` and `test`: a local WordPress site that runs that code, for example in [Local](https://localwp.com/), and [WP-CLI](https://wp-cli.org/)
 - only to publish with SVN from your computer: `svn` and `rsync`. On a Mac, install SVN with `brew install svn`.
 
-**2. Install the agent.** You do this once:
+## Where to start
+
+**1. Install the agent.** You do this once:
 
 ```bash
 claude plugin marketplace add biliplugins/wp-plugin-agent
@@ -25,13 +27,13 @@ claude plugin marketplace add biliplugins/wp-plugin-agent
 claude plugin install wp-plugin-agent@biliplugins
 ```
 
-**3. Open Claude Code in your WordPress plugin's folder:**
+**2. Open Claude Code in your WordPress plugin's folder:**
 
 ```bash
 cd path/to/your-plugin && claude
 ```
 
-**4. Run the setup command** in Claude Code. You do this once for each plugin:
+**3. Run the setup command** in Claude Code. You do this once for each plugin:
 
 ```text
 /wp-plugin-agent:setup
@@ -47,15 +49,15 @@ It first checks that the folder is a WordPress plugin. If not, it stops and says
 
 If a file already exists, setup keeps what is in it and adds only what is missing.
 
-**5. Follow the "Next steps"** that setup shows at the end, below a list of all the commands. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
+**4. Follow the "Next steps"** that setup shows at the end, below a list of all the commands. Usually, you only review the files and commit them. There is nothing to add to GitHub: no secrets, API keys or environment variables.
 
-**6. Bring in your support topics.** It shows you the list and asks before it creates anything:
+**5. Bring in your support topics.** It shows you the list and asks before it creates anything:
 
 ```text
 /wp-plugin-agent:get-support
 ```
 
-**7. Debug one of them.** It shows the issues that nobody has checked yet, and you pick one:
+**6. Debug one of them.** It shows the issues that nobody has checked yet, and you pick one:
 
 ```text
 /wp-plugin-agent:debug
@@ -63,21 +65,19 @@ If a file already exists, setup keeps what is in it and adds only what is missin
 
 ## From a report to a release
 
-Run the commands in this order, in your plugin's folder:
+**To fix an issue** (repeat for each one):
 
-| Step | Command | What you do |
-|---|---|---|
-| 1 | `/wp-plugin-agent:get-support` | Choose which support topics become issues |
-| 2 | `/wp-plugin-agent:debug 12` | Read the verdict and the proposed fixes, or the plan for a feature |
-| 3 | `/wp-plugin-agent:fix 12` | Look at the change |
-| 4 | `/wp-plugin-agent:review` | Say which findings to fix, if any |
-| 5 | `/wp-plugin-agent:test` | Try the listed steps by hand |
-| 6 | `/wp-plugin-agent:pr` | Approve it, add the pull request to the milestone of the next version, and merge it |
-| 7 | `/wp-plugin-agent:release 1.3.0` | Run `/clear` first. Approve the changelog |
-| 8 | `/wp-plugin-agent:pr` | Approve it, and merge the release's pull request |
-| 9 | `/wp-plugin-agent:deploy 1.3.0` | Approve the GitHub release, which starts your deploy workflow. If that fails or you have none, approve the files to publish with SVN |
+```text
+get-support → debug → fix → review → test → pr
+```
 
-Do steps 2 to 6 for each issue, and steps 7 to 9 once for each version. For an issue that somebody opened on GitHub, start with step 2.
+**To publish a new version with all your merged fixes:**
+
+```text
+release → pr → deploy
+```
+
+After each `pr`, you merge the pull request on GitHub. Each command ends by telling you the next one.
 
 ## Commands
 
@@ -86,20 +86,19 @@ Each command has a page in the [wiki](https://github.com/biliplugins/wp-plugin-a
 | Command | What it does |
 |---|---|
 | [`/wp-plugin-agent:setup`](https://github.com/biliplugins/wp-plugin-agent/wiki/setup) | Prepares a plugin's repo, as described above |
-| [`/wp-plugin-agent:get-support`](https://github.com/biliplugins/wp-plugin-agent/wiki/get-support) | Copies new wordpress.org support topics to GitHub issues, after you choose which ones |
+| [`/wp-plugin-agent:get-support`](https://github.com/biliplugins/wp-plugin-agent/wiki/get-support) | Shows new wordpress.org support topics, and creates a GitHub issue for each one you choose |
 | [`/wp-plugin-agent:debug`](https://github.com/biliplugins/wp-plugin-agent/wiki/debug) | Checks if a problem is a real bug, finds the cause and proposes three fixes. For a feature request, it writes a plan |
-| [`/wp-plugin-agent:fix`](https://github.com/biliplugins/wp-plugin-agent/wiki/fix) | Applies the Best fix from `debug`, or builds the plan on the issue, on a new branch |
-| [`/wp-plugin-agent:review`](https://github.com/biliplugins/wp-plugin-agent/wiki/review) | Reviews what a branch or pull request changed, with a pass or fail for eight checks |
+| [`/wp-plugin-agent:fix`](https://github.com/biliplugins/wp-plugin-agent/wiki/fix) | Fixes the issue: changes your plugin's code on a new branch, with the Best fix from `debug`. For a feature, it builds the plan |
+| [`/wp-plugin-agent:review`](https://github.com/biliplugins/wp-plugin-agent/wiki/review) | Checks the changed code against our standards: safe, simple and the WordPress way. It gives a pass or fail for eight checks, and changes nothing |
 | [`/wp-plugin-agent:test`](https://github.com/biliplugins/wp-plugin-agent/wiki/test) | Tests a branch on your local site, with a pass or fail for twelve checks |
 | [`/wp-plugin-agent:pr`](https://github.com/biliplugins/wp-plugin-agent/wiki/pr) | Commits the change, pushes the branch and opens a pull request, after you approve |
-| [`/wp-plugin-agent:release`](https://github.com/biliplugins/wp-plugin-agent/wiki/release) | Prepares the next version and its changelog on a new branch |
+| [`/wp-plugin-agent:release`](https://github.com/biliplugins/wp-plugin-agent/wiki/release) | Prepares the next version and its changelog on a new branch, from the pull requests you merged with that version's milestone, or else all since the last release |
 | [`/wp-plugin-agent:deploy`](https://github.com/biliplugins/wp-plugin-agent/wiki/deploy) | Creates the GitHub release, which starts your deploy workflow. If that fails or you have none, it publishes with SVN |
 | [`/wp-plugin-agent:watch`](https://github.com/biliplugins/wp-plugin-agent/wiki/watch) | Checks the forum and GitHub every hour, and takes every issue from `debug` to `pr` by itself |
 
-- **Each one ends with your next step,** and the command to run for it.
 - **They ask first.** Each one asks before it changes anything on GitHub or wordpress.org, except that `watch` labels and comments on issues and opens pull requests by itself. None asks for a password.
 - **Branches** are named after the issue, such as `fix/12-crash-on-export` or `feature/15-mention-popup`, or after the version, such as `release/1.3.0`.
-- **`watch` runs steps 1 to 6** and still asks which support topics to work on. `release` and `deploy` are always yours to start.
+- **`watch` runs everything from `get-support` to `pr`** and still asks which support topics to work on. `release` and `deploy` are always yours to start.
 - **Run `/clear` before `release`** if you used `debug`, `fix`, `test` or `watch` in the same session. They block changes to version numbers, workflows and dependencies until then.
 
 ## Settings
